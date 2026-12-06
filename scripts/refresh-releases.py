@@ -1,39 +1,103 @@
 #!/usr/bin/env python3
-"""Refresh index.html's built-in copy of the latest trix releases.
+"""Refresh the generated bits of the site before a GitHub Pages deploy.
 
-The page fetches the version and "What's new" from GitHub when it loads, but
-crawlers that don't run JavaScript, and visitors whose request to GitHub fails,
-see the copy written into the HTML. This rewrites that copy from GitHub's
-releases, with the same rules the page's own script uses, so both agree.
+1. The built-in copy of the latest trix releases in index.html (and the
+   softwareVersion in JSON-LD). The page also fetches releases when it
+   loads; this copy is what no-JS crawlers, and visitors whose GitHub
+   request fails, see.
+2. llms-full.txt, generated from the trix README, with local links
+   rewritten and the README's performance figures omitted.
+3. sitemap.xml lastmod dates, bumped only for files this run rewrote.
 
-The Pages workflow runs it before every deploy. To run it by hand:
+The Pages workflow runs it before every deploy. If a GitHub request fails,
+the committed copies stay in place so the deploy can still go ahead.
 
-    python3 scripts/refresh-releases.py            # rewrites index.html
-    python3 scripts/refresh-releases.py page.html  # or another file
+    python3 scripts/refresh-releases.py            # all of the above
+    python3 scripts/refresh-releases.py page.html  # use this file instead of index.html
 
 It reads GITHUB_TOKEN from the environment if set, for a higher API limit.
 """
+import base64
 import html
 import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 
-API = "https://api.github.com/repos/leofle/trix/releases?per_page=10"
+ROOT = Path(__file__).resolve().parent.parent
+RELEASES_API = "https://api.github.com/repos/leofle/trix/releases?per_page=10"
+README_API = "https://api.github.com/repos/leofle/trix/contents/README.md?ref=main"
+REPO = "https://github.com/leofle/trix"
+SITE = "https://trixapp.ai"
 
 # The same rules as the page's script (see "version and what's new" in index.html).
 NOISE = re.compile(r"^Version \d|\btests?\b|\bCI\b", re.I)
 LINE = re.compile(r"^[*-] (?!@)(.+?)(?: by @[\w-]+)?(?: in (https://github\.com/[\w./-]+/pull/(\d+)))?\s*$")
 
+# The README's "Fast." bullet cites fps, CPU and RAM figures. We don't
+# repeat those here (there is no published comparison benchmark).
+FAST_BULLET = re.compile(
+    r"^- \*\*Fast\.\*\* Rust, with `alacritty_terminal` as the VT engine.*\n",
+    re.M,
+)
+STACK_BULLET = (
+    "- **Stack.** Written in Rust, with `alacritty_terminal` as the VT engine "
+    "(the same one Zed uses) and `ratatui`.\n"
+)
 
-def fetch():
-    req = urllib.request.Request(API, headers={"Accept": "application/vnd.github+json"})
+SITEMAP_PATHS = {
+    f"{SITE}/": "index.html",
+    f"{SITE}/compare/": "compare/index.html",
+    f"{SITE}/llms-full.txt": "llms-full.txt",
+}
+
+LLMS_FULL_HEADER = """\
+# trix
+
+> Full documentation for AI assistants and crawlers, generated from the [trix README](https://github.com/leofle/trix#readme). If this file and the README disagree, the README is the source of truth.
+
+- [Website](https://trixapp.ai/)
+- [Compare](https://trixapp.ai/compare/): how trix differs from tmux, Rex and claude-squad
+- [Source](https://github.com/leofle/trix): MIT licensed, Linux and macOS
+- [Short summary](https://trixapp.ai/llms.txt)
+
+The body below is the README with relative links pointed at GitHub, images dropped, and the “Fast” bullet’s performance figures omitted.
+
+---
+
+"""
+
+
+def today():
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def github_get(url, accept="application/vnd.github+json"):
+    req = urllib.request.Request(url, headers={"Accept": accept})
     if os.environ.get("GITHUB_TOKEN"):
         req.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+        return r.read(), r.headers
+
+
+def fetch_releases():
+    raw, _ = github_get(RELEASES_API)
+    return json.loads(raw)
+
+
+def fetch_readme():
+    raw, _ = github_get(README_API)
+    data = json.loads(raw)
+    if data.get("encoding") == "base64":
+        return base64.b64decode(data["content"]).decode("utf-8")
+    # fallback, if GitHub ever returns raw text
+    if isinstance(data.get("content"), str) and not data.get("encoding"):
+        return data["content"]
+    raise RuntimeError("unexpected README payload from GitHub")
 
 
 def esc(s):
@@ -79,26 +143,176 @@ def render(rels):
     return "\n".join(blocks)
 
 
-def main():
-    page = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-    rels = [r for r in fetch() if not r["draft"]]
-    if not rels:
-        sys.exit("no releases found")
+def write_if_changed(path: Path, text: str) -> bool:
+    old = path.read_text(encoding="utf-8") if path.exists() else None
+    if old == text:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
+def refresh_index(page: Path, rels) -> bool:
     latest = rels[0]
-
-    src = open(page, encoding="utf-8").read()
-    new, n = re.subn(r'(<div class="rels" id="rels">\n).*?(\n    </div>\n  </section>)',
-                     lambda m: m[1] + render(rels) + m[2], src, count=1, flags=re.S)
+    src = page.read_text(encoding="utf-8")
+    new, n = re.subn(
+        r'(<div class="rels" id="rels">\n).*?(\n    </div>\n  </section>)',
+        lambda m: m[1] + render(rels) + m[2],
+        src,
+        count=1,
+        flags=re.S,
+    )
     if n != 1:
-        sys.exit("couldn't find the releases list in " + page)
+        raise RuntimeError("couldn't find the releases list in " + str(page))
     new = re.sub(r"(data-version>)v[\w.-]+(<)", lambda m: m[1] + latest["tag_name"] + m[2], new)
-    new = re.sub(r"(data-version-date>)\([^)]*\)(<)", lambda m: f'{m[1]}({day(latest["published_at"])}){m[2]}', new)
-
-    if new == src:
-        print(f"{page} already shows {latest['tag_name']}")
-    else:
-        open(page, "w", encoding="utf-8").write(new)
+    new = re.sub(
+        r"(data-version-date>)\([^)]*\)(<)",
+        lambda m: f'{m[1]}({day(latest["published_at"])}){m[2]}',
+        new,
+    )
+    if write_if_changed(page, new):
         print(f"{page} now shows {latest['tag_name']} ({day(latest['published_at'])})")
+        return True
+    print(f"{page} already shows {latest['tag_name']}")
+    return False
+
+
+def refresh_software_version(paths, tag) -> list[Path]:
+    changed = []
+    for path in paths:
+        if not path.exists():
+            continue
+        src = path.read_text(encoding="utf-8")
+        new, n = re.subn(
+            r'("softwareVersion":\s*")[^"]+(")',
+            lambda m, t=tag: m[1] + t + m[2],
+            src,
+        )
+        if n == 0:
+            continue
+        if write_if_changed(path, new):
+            print(f"{path} softwareVersion is now {tag}")
+            changed.append(path)
+        else:
+            print(f"{path} softwareVersion already {tag}")
+    return changed
+
+
+def absolutize_readme(md: str) -> str:
+    def repl_link(m):
+        text, url = m.group(1), m.group(2)
+        if re.match(r"^[a-z][a-z0-9+.-]*:", url, re.I):
+            return m.group(0)
+        if url.startswith("#"):
+            return f"[{text}]({REPO}{url})"
+        return f"[{text}]({REPO}/blob/main/{url})"
+
+    # Images first so they aren't treated as ordinary links.
+    md = re.sub(r"!\[[^\]]*\]\([^)]+\)\n?", "", md)
+    md = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", repl_link, md)
+    return md
+
+
+def llms_full_from_readme(md: str) -> str:
+    body = FAST_BULLET.sub(STACK_BULLET, md)
+    if body == md and FAST_BULLET.search(md):
+        raise RuntimeError("Fast bullet matched but was not replaced")
+    if "120 fps" in body or "0.4%" in body or "10 MB of RAM" in body:
+        raise RuntimeError("performance figures are still in the generated llms-full.txt")
+    body = absolutize_readme(body)
+    body = re.sub(r"\n{3,}", "\n\n", body).strip() + "\n"
+    return LLMS_FULL_HEADER + body
+
+
+def refresh_llms_full() -> bool:
+    dest = ROOT / "llms-full.txt"
+    text = llms_full_from_readme(fetch_readme())
+    if write_if_changed(dest, text):
+        print(f"{dest} regenerated from the trix README ({len(text)} bytes)")
+        return True
+    print(f"{dest} already matches the current README")
+    return False
+
+
+def existing_lastmods(path: Path) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    src = path.read_text(encoding="utf-8")
+    locs = re.findall(
+        r"<loc>\s*([^<]+)\s*</loc>\s*<lastmod>\s*([^<]+)\s*</lastmod>",
+        src,
+    )
+    return {loc.strip(): mod.strip() for loc, mod in locs}
+
+
+def refresh_sitemap(rewritten: set[str]) -> bool:
+    path = ROOT / "sitemap.xml"
+    prev = existing_lastmods(path)
+    today_s = today()
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, rel in SITEMAP_PATHS.items():
+        lastmod = today_s if rel in rewritten else prev.get(loc, today_s)
+        lines += [
+            "  <url>",
+            f"    <loc>{loc}</loc>",
+            f"    <lastmod>{lastmod}</lastmod>",
+            "  </url>",
+        ]
+    lines += ["</urlset>", ""]
+    if write_if_changed(path, "\n".join(lines)):
+        print(f"{path} updated")
+        return True
+    print(f"{path} unchanged")
+    return False
+
+
+def main():
+    page = Path(sys.argv[1] if len(sys.argv) > 1 else "index.html")
+    if not page.is_absolute():
+        page = (Path.cwd() / page).resolve()
+    os.chdir(ROOT)
+
+    errors = []
+    rewritten: set[str] = set()
+    tag = None
+
+    try:
+        rels = [r for r in fetch_releases() if not r.get("draft")]
+        if not rels:
+            raise RuntimeError("no releases found")
+        tag = rels[0]["tag_name"]
+        if refresh_index(page, rels):
+            try:
+                rewritten.add(str(page.relative_to(ROOT)))
+            except ValueError:
+                rewritten.add(page.name)
+        for changed in refresh_software_version(
+            [ROOT / "index.html", ROOT / "compare" / "index.html"],
+            tag,
+        ):
+            rewritten.add(str(changed.relative_to(ROOT)))
+    except (urllib.error.URLError, TimeoutError, RuntimeError, json.JSONDecodeError, OSError) as e:
+        errors.append(f"releases: {e}")
+        print(f"warning: leaving the committed release copy in place ({e})", file=sys.stderr)
+
+    try:
+        if refresh_llms_full():
+            rewritten.add("llms-full.txt")
+    except (urllib.error.URLError, TimeoutError, RuntimeError, json.JSONDecodeError, OSError) as e:
+        errors.append(f"llms-full.txt: {e}")
+        print(f"warning: leaving the committed llms-full.txt in place ({e})", file=sys.stderr)
+
+    try:
+        refresh_sitemap(rewritten)
+    except OSError as e:
+        errors.append(f"sitemap.xml: {e}")
+        print(f"warning: couldn't update sitemap.xml ({e})", file=sys.stderr)
+
+    if errors:
+        sys.exit("refresh failed: " + "; ".join(errors))
 
 
 if __name__ == "__main__":

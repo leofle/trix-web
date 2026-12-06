@@ -13,12 +13,13 @@ Live at https://trixapp.ai/
 - `favicon.ico`: a copy of `brand/favicon/favicon.ico`, for browsers and tools that only look at `/favicon.ico`.
 - `brand/`: the logo in other sizes and formats, for use outside the site.
 - `brand/social/og-image.png`: the 1200×630 card shown when a link to the site is shared. `og-image.html` next to it is its source; the comment at its top has the command that regenerates the PNG.
-- `robots.txt` and `sitemap.xml`: for search engines. `robots.txt` lets every crawler in, AI ones included, and points to the sitemap. Update the sitemap's `lastmod` when the page changes a lot.
+- `robots.txt` and `sitemap.xml`: for search engines. `robots.txt` lets every crawler in, AI ones included, and points to the sitemap. The deploy script bumps a URL's `lastmod` when it rewrites that file.
 - `llms.txt`: a plain summary of trix with links to the docs, for AI tools ([llmstxt.org](https://llmstxt.org)). Keep it in step with the page and the trix README.
+- `llms-full.txt`: the full trix README, generated for those same tools. The deploy script rewrites it from GitHub; the copy committed here is the fallback if that request fails.
 
 ## Search and AI answers
 
-The page's `<head>` has the title, description, Open Graph and Twitter card tags, and a JSON-LD block that describes trix as a `SoftwareApplication` and repeats the "Questions" section as an `FAQPage`. When you change a question or answer on the page, change it in the JSON-LD too, so the two match.
+The page's `<head>` has the title, description, Open Graph and Twitter card tags, and a JSON-LD block that describes trix as a `SoftwareApplication` (including `softwareVersion`, which the deploy script keeps in step with the latest release, plus `author` and a `softwareHelp` link to the README) and repeats the "Questions" section as an `FAQPage`. When you change a question or answer on the page, change it in the JSON-LD too, so the two match.
 
 There is no build step and nothing to install. Fonts load from Google Fonts.
 
@@ -50,10 +51,10 @@ then go to http://localhost:8000.
 
 The version number (in the nav, the hero, the demo's top bar and the install section) and the "What's new" list come from GitHub's releases for `leofle/trix`. The page fetches them when it loads, so a new trix release shows up on the site without any change here.
 
-`index.html` also holds a copy of the latest release. It's what crawlers that don't run JavaScript see, most AI crawlers among them, and what shows if GitHub can't be reached. The deploy refreshes that copy (see below), so the live site always has the latest release. The copy committed here can lag behind; to refresh it by hand, run `python3 scripts/refresh-releases.py`.
+`index.html` also holds a copy of the latest release. It's what crawlers that don't run JavaScript see, most AI crawlers among them, and what shows if GitHub can't be reached. The deploy refreshes that copy, `llms-full.txt`, the JSON-LD `softwareVersion`, and sitemap dates (see below), so a new trix release or README change reaches the site within the hour without a commit here. The copies committed here can lag behind; to refresh them by hand, run `python3 scripts/refresh-releases.py`.
 
 ## Deploy
 
-`.github/workflows/pages.yml` deploys the site to GitHub Pages: on every push to `main`, once an hour, and when run by hand from the Actions tab. Before each deploy it runs `scripts/refresh-releases.py`, which writes the latest trix release into the page, so a new release reaches the site within the hour without a commit here. If GitHub's API fails, the deploy goes ahead with the copy in the repo.
+`.github/workflows/pages.yml` deploys the site to GitHub Pages: on every push to `main`, once an hour, and when run by hand from the Actions tab. Before each deploy it runs `scripts/refresh-releases.py`, which writes the latest trix release into the page, regenerates `llms-full.txt` from the trix README, updates `softwareVersion` in the JSON-LD, and bumps `lastmod` in the sitemap for files it rewrote. If a GitHub request fails, the deploy goes ahead with the copies in the repo.
 
 Pages' source (Settings › Pages) must be "GitHub Actions" for this workflow to deploy.
