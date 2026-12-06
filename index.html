@@ -85,7 +85,7 @@
         {
           "@type": "Question",
           "name": "How is trix different from tmux?",
-          "acceptedAnswer": { "@type": "Answer", "text": "tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also creates a git worktree for each parallel agent, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal." }
+          "acceptedAnswer": { "@type": "Answer", "text": "tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also creates a git worktree for each parallel agent, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal. A longer comparison with Rex and claude-squad is at https://trixapp.ai/compare/." }
         },
         {
           "@type": "Question",
@@ -443,6 +443,8 @@ kbd { font: 700 13px var(--mono); color: var(--fg-hi); background: var(--surface
 
 footer { margin-top: 110px; padding: 30px 0 40px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
 footer img { width: 32px; }
+footer a { text-decoration: none; color: var(--dim); }
+footer a:hover { color: var(--fg-hi); }
 footer .r { margin-left: auto; }
 
 /* ---------- preloader ---------- */
@@ -536,6 +538,7 @@ footer .r { margin-left: auto; }
       <a href="#control">control</a>
       <a href="#install">install</a>
       <a href="#docs">docs</a>
+      <a href="compare/">compare</a>
       <a class="gh" href="https://github.com/leofle/trix">github ↗</a>
     </div>
   </nav>
@@ -741,7 +744,7 @@ footer .r { margin-left: auto; }
       <div><h3>What is trix?</h3><p>trix is a free, open-source terminal workspace for AI coding agents. It runs Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot CLI, OpenCode and any other CLI agent side by side, and shows at a glance which one is working, which one needs you and which one has finished. It's written in Rust, MIT licensed, and runs on Linux and macOS.</p></div>
       <div><h3>How do I run several Claude Code sessions at once?</h3><p>Run <code>trix claude</code> in your project, then press <code>alt+n</code> to start each new agent. Choose "Worktree" in the new-agent dialog to give an agent its own git worktree and branch, so agents working in parallel never overwrite each other's files. Press <code>alt+g</code> to see up to four of them side by side.</p></div>
       <div><h3>How do I know when Claude Code or Codex is waiting for my input?</h3><p>Agents report their state to trix through hooks, so trix knows the moment one asks for permission or asks you a question. A red strip covers the title of the pane you're in, and you get a desktop notification and a terminal bell. Press <code>alt+a</code> to jump to the agent that has waited longest.</p></div>
-      <div><h3>How is trix different from tmux?</h3><p>tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also creates a git worktree for each parallel agent, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal.</p></div>
+      <div><h3>How is trix different from tmux?</h3><p>tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also creates a git worktree for each parallel agent, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal. A longer comparison with Rex and claude-squad is on the <a href="compare/">compare page</a>.</p></div>
       <div><h3>Does trix change my agent configs?</h3><p>No. Everything trix hands an agent, such as Claude Code's hooks, is passed to that one process and kept only until trix's server stops. trix also never answers a permission prompt for you.</p></div>
       <div><h3>Is trix free, and what does it run on?</h3><p>Yes, trix is free and open source under the MIT license. It runs on Linux and macOS, on x86_64 and ARM. There is no Windows build. Install it with <code>brew install leofle/trix/trix</code>, or with the <a href="#install">pacman package</a> on Arch Linux and Omarchy.</p></div>
     </div>
@@ -750,6 +753,7 @@ footer .r { margin-left: auto; }
   <footer>
     <img src="favicon.svg" alt="">
     <span>trix · built in Rust with alacritty_terminal + ratatui · MIT licensed</span>
+    <a href="compare/">compare</a>
     <a class="r" href="https://github.com/leofle/trix">github ↗</a>
   </footer>
 </div>
