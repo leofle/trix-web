@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trix vs tmux, Rex and claude-squad — run Claude Code and Codex in parallel</title>
+<meta name="description" content="A factual comparison of trix, tmux, Rex and claude-squad for running Claude Code, Codex and other CLI agents side by side. trix is a free, MIT-licensed terminal workspace for Linux and macOS.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="/brand/favicon/icon-192.png">
+<link rel="apple-touch-icon" href="/brand/favicon/apple-touch-icon.png">
+<link rel="canonical" href="https://trixapp.ai/compare/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://trixapp.ai/compare/">
+<meta property="og:site_name" content="trix">
+<meta property="og:title" content="trix vs tmux, Rex and claude-squad — run Claude Code and Codex in parallel">
+<meta property="og:description" content="How trix compares with tmux, Rex and claude-squad if you want to run Claude Code, Codex and other CLI agents side by side in the terminal.">
+<meta property="og:image" content="https://trixapp.ai/brand/social/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="trix: Know which agent needs you. A terminal workspace for Claude Code, Codex, Gemini CLI and any CLI agent.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="trix vs tmux, Rex and claude-squad — run Claude Code and Codex in parallel">
+<meta name="twitter:description" content="How trix compares with tmux, Rex and claude-squad if you want to run Claude Code, Codex and other CLI agents side by side in the terminal.">
+<meta name="twitter:image" content="https://trixapp.ai/brand/social/og-image.png">
+<meta name="twitter:image:alt" content="trix: Know which agent needs you. A terminal workspace for Claude Code, Codex, Gemini CLI and any CLI agent.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://trixapp.ai/#website",
+      "url": "https://trixapp.ai/",
+      "name": "trix",
+      "about": { "@id": "https://trixapp.ai/#app" }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://trixapp.ai/#app",
+      "name": "trix",
+      "description": "A free, open-source terminal workspace for AI coding agents. Run Claude Code, Codex, Grok, OpenCode, Cursor, GitHub Copilot CLI, Muse Code, Gemini CLI, Antigravity, Amp or any CLI agent side by side, and see at a glance which one is working, which one needs you and which one has finished.",
+      "url": "https://trixapp.ai/",
+      "image": "https://trixapp.ai/brand/social/og-image.png",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Terminal workspace for AI coding agents",
+      "operatingSystem": "Linux, macOS",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://opensource.org/licenses/MIT",
+      "downloadUrl": "https://github.com/leofle/trix/releases/latest",
+      "installUrl": "https://trixapp.ai/#install",
+      "releaseNotes": "https://github.com/leofle/trix/releases",
+      "sameAs": ["https://github.com/leofle/trix"]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://trixapp.ai/compare/#webpage",
+      "url": "https://trixapp.ai/compare/",
+      "name": "trix vs tmux, Rex and claude-squad — run Claude Code and Codex in parallel",
+      "description": "A factual comparison of trix, tmux, Rex and claude-squad for running Claude Code, Codex and other CLI agents side by side.",
+      "isPartOf": { "@id": "https://trixapp.ai/#website" },
+      "about": { "@id": "https://trixapp.ai/#app" },
+      "dateModified": "2026-12-06",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://trixapp.ai/compare/#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "trix", "item": "https://trixapp.ai/" },
+        { "@type": "ListItem", "position": 2, "name": "Compare", "item": "https://trixapp.ai/compare/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://trixapp.ai/compare/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I run Claude Code and Codex in parallel in the terminal?",
+          "acceptedAnswer": { "@type": "Answer", "text": "With trix, install it with brew install leofle/trix/trix, then run trix claude codex in a project folder. Press alt+n to start more agents. Choose Worktree in the new-agent dialog so each agent gets its own git worktree and branch, and they don't overwrite each other's files. Press alt+g to see up to four of them side by side, and alt+a to jump to the agent that has waited on you the longest. trix runs in the terminal you already use, on Linux and macOS." }
+        },
+        {
+          "@type": "Question",
+          "name": "How is trix different from tmux?",
+          "acceptedAnswer": { "@type": "Answer", "text": "tmux is a general terminal multiplexer: it lets you switch between programs in one terminal, detach them so they keep running, and reattach from another terminal. It does not, by itself, track whether a coding agent is working or waiting on you. trix starts each agent itself and gets live state from it, can give each parallel agent a git worktree, and, like tmux, keeps agents running when you close the terminal. trix does not require tmux." }
+        },
+        {
+          "@type": "Question",
+          "name": "How is trix different from Rex?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Rex is a native terminal app with its own multiplexer. You use the Rex application rather than running a program inside the terminal you already have. Its flagship client is Rex for Mac (macOS 15 or later). It also has native iPhone and iPad apps (iOS 26 or later) and a Windows client in alpha; a Linux app is listed as coming soon. A Rex server can already run on Linux, FreeBSD and Windows, and any Rex client can pick up those sessions where they left off. trix is not a terminal emulator: it runs inside the terminal you already use, on Linux and macOS, including over SSH. trix has no native iPhone or iPad app and no Windows build." }
+        },
+        {
+          "@type": "Question",
+          "name": "How is trix different from claude-squad?",
+          "acceptedAnswer": { "@type": "Answer", "text": "claude-squad is a terminal app that manages multiple Claude Code, Codex, Gemini and other local agents, including Aider, in separate workspaces. Each task gets its own git worktree, and each agent runs in a tmux session; tmux and the GitHub CLI are prerequisites. It is licensed AGPL-3.0. trix is an MIT-licensed workspace that starts agents itself and does not require tmux. It also never answers a permission prompt for you, whereas claude-squad has an experimental --autoyes flag that automatically accepts prompts for Claude Code and Aider." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0e15;
+  --bg2: #13141d;
+  --surface: #16161e;
+  --surface-hi: #1f2233;
+  --line: #262a3d;
+  --fg: #a9b1d6;
+  --fg-hi: #e1e6ff;
+  --dim: #565f89;
+  --muted: #414868;
+  --accent: #7aa2f7;
+  --mag: #bb9af7;
+  --cyan: #7dcfff;
+  --work: #e0af68;
+  --block: #f7768e;
+  --done: #9ece6a;
+  --idle: #565f89;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 var(--mono);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 75% -10%, rgba(187,154,247,.16), transparent 70%),
+    radial-gradient(700px 500px at 10% 10%, rgba(122,162,247,.12), transparent 70%),
+    radial-gradient(rgba(169,177,214,.09) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+@media (max-width: 600px) { .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+
+nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand img { width: 32px; height: 32px; }
+.word { font: 800 26px/1 var(--mono); color: var(--fg-hi); letter-spacing: -.04em; }
+.word .i { position: relative; }
+.word .i::after {
+  content: ""; position: absolute; left: 44%; top: .21em; width: .2em; height: .2em;
+  transform: translateX(-50%); border-radius: 50%; background: var(--done);
+  box-shadow: 0 0 10px var(--done);
+}
+.navlinks { display: flex; gap: 22px; font-size: 14px; }
+.navlinks a { text-decoration: none; color: var(--dim); transition: color .15s; }
+.navlinks a:hover, .navlinks a[aria-current="page"] { color: var(--fg-hi); }
+@media (max-width: 760px) { .navlinks a:not(.gh) { display: none; } }
+
+.hero { padding: 48px 0 8px; }
+h1 { font: 700 clamp(36px, 5.5vw, 60px)/1.05 var(--display); color: var(--fg-hi); letter-spacing: -.035em; margin: 0 0 20px; max-width: 16em; }
+.lede { font-size: 16.5px; max-width: 42em; color: var(--fg); margin: 0 0 24px; }
+.note { font-size: 13.5px; color: var(--dim); max-width: 46em; margin: 0; }
+.note a, .prose a, .sources a, .more { color: var(--accent); text-decoration: none; }
+.note a:hover, .prose a:hover, .sources a:hover, .more:hover { text-decoration: underline; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 28px 0 0; }
+.install {
+  display: inline-flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  font-size: 14.5px; color: var(--fg-hi); max-width: 100%;
+}
+.install .p { color: var(--done); }
+.install code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn { text-decoration: none; font-size: 14.5px; padding: 12px 18px; border-radius: 12px; color: var(--bg);
+  background: linear-gradient(135deg, var(--mag), var(--accent) 60%, var(--cyan)); font-weight: 700;
+  box-shadow: 0 8px 30px -8px rgba(122,162,247,.6); transition: transform .15s; }
+.btn:hover { transform: translateY(-2px); }
+
+section { padding: 88px 0 0; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--display); color: var(--fg-hi); letter-spacing: -.03em; margin: 0 0 12px; }
+h3 { font: 700 22px/1.25 var(--display); color: var(--fg-hi); margin: 36px 0 10px; }
+.sub { color: var(--dim); margin: 0 0 36px; max-width: 46em; }
+.sub a, .prose a { color: var(--accent); text-decoration: none; }
+.sub a:hover { text-decoration: underline; }
+.prose { max-width: 46em; font-size: 15.5px; }
+.prose p { margin: 0 0 16px; }
+.prose p:last-child { margin-bottom: 0; }
+.prose code, .sub code, .faq code, td code { color: var(--cyan); font-size: .95em; }
+
+.scroll { overflow-x: auto; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 16px; background: rgba(22,22,30,.75); }
+table.compare { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.5; min-width: 760px; }
+table.compare th, table.compare td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+table.compare thead th { font: 700 16px/1.25 var(--display); color: var(--fg-hi); background: rgba(15,16,24,.95); position: sticky; top: 0; }
+table.compare tbody th { font-weight: 500; color: var(--dim); width: 11.5em; font-size: 13px; }
+table.compare tbody tr:last-child th, table.compare tbody tr:last-child td { border-bottom: none; }
+table.compare a { color: var(--accent); text-decoration: none; }
+table.compare a:hover { text-decoration: underline; }
+
+.code { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; font-size: 14.5px; overflow-x: auto; margin: 0 0 16px; }
+.code div { white-space: pre; }
+.code .p { color: var(--done); user-select: none; }
+.code .cm { color: var(--dim); }
+
+.codex-note { margin-top: 16px; font-size: 13.5px; color: var(--dim); }
+.codex-note a { color: var(--accent); text-decoration: none; }
+.codex-note a:hover { text-decoration: underline; }
+.codex-note code { color: var(--cyan); }
+
+.faq { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (max-width: 760px) { .faq { grid-template-columns: 1fr; } }
+.faq > div { background: rgba(22,22,30,.75); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+.faq h3 { font: 700 17px/1.3 var(--display); color: var(--fg-hi); margin: 0 0 8px; }
+.faq p { margin: 0; font-size: 14px; }
+
+.sources { margin: 0; padding: 0; list-style: none; font-size: 14px; max-width: 46em; }
+.sources li { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.sources li:last-child { border-bottom: none; }
+
+footer { margin-top: 110px; padding: 30px 0 40px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+footer img { width: 32px; }
+footer a { text-decoration: none; color: var(--dim); }
+footer a:hover { color: var(--fg-hi); }
+footer .r { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="/"><img src="/favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
+    <div class="navlinks">
+      <a href="/#features">features</a>
+      <a href="/#supported">agents</a>
+      <a href="/#control">control</a>
+      <a href="/#install">install</a>
+      <a href="/#docs">docs</a>
+      <a href="/compare/" aria-current="page">compare</a>
+      <a class="gh" href="https://github.com/leofle/trix">github ↗</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <h1>trix vs tmux, Rex and claude-squad</h1>
+    <p class="lede">A guide to running Claude Code, Codex and other CLI agents side by side in the terminal, and how <a href="/">trix</a> compares with <a href="https://github.com/tmux/tmux/wiki">tmux</a>, <a href="https://www.superlogical.com/rex">Rex</a> and <a href="https://github.com/smtg-ai/claude-squad">claude-squad</a>.</p>
+    <p class="note">This is not a benchmark, and it does not rank the tools. Facts about trix come from its <a href="https://github.com/leofle/trix#readme">README</a>. Facts about the others come from their public docs, linked in <a href="#sources">Sources</a>.</p>
+    <div class="cta">
+      <div class="install"><span class="p">$</span><code>brew install leofle/trix/trix</code></div>
+      <a class="btn" href="/#install">get trix →</a>
+    </div>
+  </header>
+
+  <section id="parallel">
+    <h2>Run Claude Code and Codex in parallel</h2>
+    <p class="sub">You can start both in one command, in the terminal you already use, on Linux or macOS.</p>
+    <div class="code">
+<div><span class="p">$ </span>brew install leofle/trix/trix</div>
+<div><span class="p">$ </span>trix claude codex          <span class="cm"># start both in the current folder</span></div>
+<div><span class="p">$ </span>trix                      <span class="cm"># or attach to a workspace that's already running</span></div>
+    </div>
+    <div class="prose">
+      <p>Press <code>alt+n</code> to start another agent. Choose Worktree in the new-agent dialog to give that agent its own git worktree and branch, so agents working in parallel don't overwrite each other's files. Press <code>alt+g</code> to see up to four of them side by side, and <code>alt+a</code> to jump to the agent that has waited on you the longest.</p>
+      <p>trix starts each agent itself. It works with Claude Code, Codex, Grok, OpenCode, Cursor, GitHub Copilot CLI, Muse Code, Gemini CLI, Antigravity CLI, Amp, shells, or any other CLI agent. A missing agent can be installed in its own pane the first time you start it. On a Mac, set your terminal's Option key to send Alt, because every trix key is <code>alt+…</code>.</p>
+    </div>
+    <p class="codex-note">Arch or Omarchy? Use the <a href="/#install">pacman package</a>. Other ways to install, and the full key list, are in the <a href="https://github.com/leofle/trix#install">README</a>.</p>
+  </section>
+
+  <section id="compare">
+    <h2>How they differ</h2>
+    <p class="sub">These tools overlap if you want several agents at once, but they are not the same kind of program. The table is a summary; the sections below add the detail and the sources.</p>
+    <div class="scroll">
+      <table class="compare">
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col"><a href="/">trix</a></th>
+            <th scope="col"><a href="https://github.com/tmux/tmux/wiki">tmux</a></th>
+            <th scope="col"><a href="https://www.superlogical.com/rex">Rex</a></th>
+            <th scope="col"><a href="https://github.com/smtg-ai/claude-squad">claude-squad</a></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">What it is</th>
+            <td>A terminal workspace for coding agents. You run it inside the terminal you already use.</td>
+            <td>A general terminal multiplexer: several programs in one terminal, with detach and reattach.</td>
+            <td>A native terminal app, built around the libghostty core, with its own multiplexer.</td>
+            <td>A terminal app that manages multiple local coding agents, each in its own workspace.</td>
+          </tr>
+          <tr>
+            <th scope="row">Where you run it</th>
+            <td>Linux and macOS (x86_64 and ARM), including over SSH. There is no Windows build.</td>
+            <td>In the terminal you already use, on many platforms.</td>
+            <td>The flagship client is Rex for Mac (macOS 15 or later). There is a Windows client in alpha, and a Linux app listed as coming soon. A Rex server can already run on Linux, FreeBSD and Windows.</td>
+            <td>In the terminal. It requires <code>tmux</code> and <code>gh</code> (the GitHub CLI).</td>
+          </tr>
+          <tr>
+            <th scope="row">Phones and tablets</th>
+            <td>No native iPhone or iPad app. You can attach from any terminal that can reach the host, including over SSH.</td>
+            <td>No official mobile app. You can attach from another terminal.</td>
+            <td>Native iPhone and iPad apps (iOS 26 or later, per Rex's download page). An Android app is listed as coming soon. Any Rex client can pick up a session on a Rex server where it left off.</td>
+            <td>No native mobile app described in its README. Sessions run in tmux, so you can attach to them from another terminal.</td>
+          </tr>
+          <tr>
+            <th scope="row">Agent status</th>
+            <td>Live state from the agent's hooks when it can take them per process: working, needs you, done, idle, plus unseen work. A red strip, a desktop notification and a bell when an agent needs you.</td>
+            <td>No built-in agent status. It does not, by itself, know whether a coding agent is working or waiting on you.</td>
+            <td>A Program Status Protocol lets a program say whether it is working, waiting on you, finished or failed. Rex shows that on the tab and in the session picker.</td>
+            <td>A TUI for supervising multiple agents in one window, with a preview of each session and a diff tab.</td>
+          </tr>
+          <tr>
+            <th scope="row">Parallel agents and files</th>
+            <td>Optional git worktree and branch per agent, from the new-agent dialog or <code>trix spawn --worktree</code>, so parallel agents don't overwrite each other.</td>
+            <td>Not built in. You can create worktrees yourself and start an agent in each pane.</td>
+            <td>Not described as a built-in worktree feature in the Rex docs cited below.</td>
+            <td>Each task gets its own isolated git worktree and branch. Each agent also runs in a detached tmux session.</td>
+          </tr>
+          <tr>
+            <th scope="row">Agent configs</th>
+            <td>Does not edit your agent config files. Hooks and plugins are handed to that one process and kept only until trix's server stops.</td>
+            <td>Does not configure agents.</td>
+            <td><code>rex skill setup</code> can install a skill and add a Rex hook to the agent's settings file, leaving the rest of the file as it was.</td>
+            <td>You choose the program to launch (<code>claude</code> by default, or <code>cs -p</code> / a config profile). The README does not describe installing hooks into agent config files.</td>
+          </tr>
+          <tr>
+            <th scope="row">Permission prompts</th>
+            <td>Never answers a permission prompt for you.</td>
+            <td>Not applicable; it does not manage agent prompts.</td>
+            <td>Not stated in the docs cited below as auto-answering permission prompts.</td>
+            <td>An experimental <code>--autoyes</code> flag automatically accepts prompts for Claude Code and Aider.</td>
+          </tr>
+          <tr>
+            <th scope="row">License</th>
+            <td>Free and open source, MIT.</td>
+            <td>Open source (see the tmux project).</td>
+            <td>Rex's download page says it is free. It does not state an open-source license in the docs cited below.</td>
+            <td>AGPL-3.0.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tmux">
+    <h2>tmux</h2>
+    <div class="prose">
+      <p><a href="https://github.com/tmux/tmux/wiki">tmux</a> is a terminal multiplexer. It lets you switch between several programs in one terminal, detach them so they keep running in the background, and reattach from a different terminal.</p>
+      <p>That is enough to run Claude Code in one pane and Codex in another. tmux will not, by itself, tell you which agent is waiting on a permission prompt, create a git worktree for each one, or resume an agent's conversation after a reboot. People often combine tmux with their own scripts or hooks for that. <a href="https://zellij.dev/">Zellij</a> is another general multiplexer in the same category.</p>
+      <p>trix keeps agents running when you close the terminal, as tmux does, but it starts each agent itself and reads live state from it. It does not require tmux.</p>
+    </div>
+  </section>
+
+  <section id="rex">
+    <h2>Rex</h2>
+    <div class="prose">
+      <p><a href="https://www.superlogical.com/rex">Rex</a>, by Superlogical, is a native terminal application with a multiplexer built in, not a program you run inside iTerm, Ghostty or Terminal.app. Its docs describe it as a terminal built around the libghostty core. Sessions run on a Rex server and keep going when you disconnect, and a client on another device can pick them up where they were.</p>
+      <p>That cross-device continuation is a real difference. Rex ships a Mac app (macOS 15 or later) and native iPhone and iPad apps (iOS 26 or later, per its download page), so you can check a long-running job or answer an agent from a phone or tablet. A Windows client is in alpha. A Linux app is listed as coming soon; the Rex <em>server</em> can already be installed on Linux, FreeBSD and Windows, and you can connect to it from a Rex client, including over SSH or Tailscale.</p>
+      <p>Agents can report status to Rex through a Program Status Protocol (working, waiting on you, finished or failed). Rex also ships an agent skill so coding agents such as Claude Code and Codex can open tabs, run commands and read results. Running <code>rex skill setup</code> can add a hook to the agent's settings file; Rex says it leaves the rest of that file as it was.</p>
+      <p>trix takes the other route: it is not a new terminal app. It runs in the terminal you already use, on Linux and macOS, including over SSH. It has no native iPhone or iPad app and no Windows build. If you want a Mac-native terminal with official phone and tablet apps and sessions that follow you from device to device, Rex is built for that.</p>
+    </div>
+  </section>
+
+  <section id="claude-squad">
+    <h2>claude-squad</h2>
+    <div class="prose">
+      <p><a href="https://github.com/smtg-ai/claude-squad">claude-squad</a> is a terminal app, installed as <code>cs</code>, that manages multiple Claude Code, Codex, Gemini and other local agents, including Aider, in separate workspaces so you can work on several tasks at once. You can launch other programs with <code>cs -p</code> or with named profiles in its config file.</p>
+      <p>Each task gets its own isolated git worktree, and each agent runs in a detached tmux session. That is why its prerequisites are tmux and the GitHub CLI. From one TUI you can preview a session, review a diff, commit and push a branch, or pause and resume a task. It is licensed AGPL-3.0.</p>
+      <p>An experimental <code>--autoyes</code> flag automatically accepts prompts for Claude Code and Aider. trix goes the other way: it never answers a permission prompt for you, and <code>trix send</code> (without <code>--force</code>) refuses an agent that is waiting on one.</p>
+      <p>trix also gives each parallel agent an optional git worktree, but it does not sit on top of tmux. It starts agents itself, reads their state through hooks when the agent allows it, and is licensed MIT.</p>
+    </div>
+  </section>
+
+  <section id="trix">
+    <h2>trix, in brief</h2>
+    <div class="prose">
+      <p>trix is a free, open-source terminal workspace for AI coding agents, written in Rust and licensed MIT. It runs on Linux and macOS, on x86_64 and ARM. There is no Windows build.</p>
+      <p>Agents report when you send a prompt, when they run a tool, when they need you and when they finish. For agents that can't take hooks per process, trix falls back to terminal titles, the screen, or output cadence; your own agent configs stay untouched either way. When an agent needs you, a red strip covers the pane you're in, and you get a desktop notification and a terminal bell. For Claude and Codex, each pane can also show how full the context window is and what the agent has cost.</p>
+      <p>The workspace runs in a background server. Closing the window, losing SSH or pressing <code>alt+d</code> only detaches: agents keep working. After a crash or a reboot, trix can offer to bring each agent back into the conversation it was in. A script, or an agent in another pane, can start agents, send prompts, wait and read output with <code>trix spawn</code>, <code>send</code>, <code>wait</code>, <code>read</code> and related commands. <code>trix triage</code> can run a pull-request review case with a fixed set of roles. trix does not sandbox the agents: they run as you, with your permissions.</p>
+    </div>
+    <p class="codex-note">Install and the rest of the behaviour: <a href="https://github.com/leofle/trix#readme">trix README</a> and the <a href="/">trix homepage</a>.</p>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <div class="faq">
+      <div>
+        <h3>How do I run Claude Code and Codex in parallel in the terminal?</h3>
+        <p>Install trix with <code>brew install leofle/trix/trix</code>, then run <code>trix claude codex</code> in a project folder. Press <code>alt+n</code> for more agents, choose Worktree so they don't overwrite each other, <code>alt+g</code> to see up to four side by side, and <code>alt+a</code> to jump to the one that needs you. trix runs in the terminal you already use, on Linux and macOS.</p>
+      </div>
+      <div>
+        <h3>Should I use tmux, Rex, claude-squad or trix?</h3>
+        <p>Use tmux if you want a general multiplexer and will handle agents yourself. Use Rex if you want a native Mac terminal, official iPhone and iPad apps, and sessions that continue across those devices. Use claude-squad if you want a TUI that isolates each task in a git worktree and a tmux session. Use trix if you want an agent-first workspace that runs in the terminal you already have, including on Linux and over SSH.</p>
+      </div>
+      <div>
+        <h3>Does trix replace my terminal app?</h3>
+        <p>No. trix runs inside Ghostty, iTerm, Terminal.app, or whatever terminal you already use, as long as it passes Alt through. Rex is a terminal app you download and use instead of, or alongside, that terminal.</p>
+      </div>
+      <div>
+        <h3>Does trix run on Windows or on an iPhone?</h3>
+        <p>There is no Windows build, and no native iPhone or iPad app. It does run on Linux and macOS, and you can use it over SSH in a terminal on the remote machine. Rex is the one in this comparison with official iPhone and iPad apps, and a Windows client in alpha.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="sources">
+    <h2>Sources</h2>
+    <p class="sub">Checked on 6 December 2026. If a project has changed, prefer its own docs.</p>
+    <ul class="sources">
+      <li><a href="https://github.com/leofle/trix#readme">trix README</a> — platforms, agents, hooks, worktrees, keys, agent control, triage, restore, security and license.</li>
+      <li><a href="https://trixapp.ai/">trix homepage</a> — product description and install commands.</li>
+      <li><a href="https://github.com/tmux/tmux/wiki">tmux wiki</a> — what tmux is and what detach/reattach means.</li>
+      <li><a href="https://www.superlogical.com/rex/docs/what-is-rex">What's Rex</a> — native terminal + multiplexer, server and clients, Program Status Protocol, cross-device sessions.</li>
+      <li><a href="https://www.superlogical.com/rex/download">Download Rex</a> — macOS 15+, iPhone and iPad (iOS 26+), Windows alpha, Linux app coming soon, server builds for Linux, FreeBSD and Windows, “free, forever.”</li>
+      <li><a href="https://www.superlogical.com/rex/docs/automate/agent-skill">Rex agent skill</a> — <code>rex skill setup</code>, supported agents, and writing a hook into the agent's settings file.</li>
+      <li><a href="https://github.com/smtg-ai/claude-squad">claude-squad README</a> and <a href="https://smtg-ai.github.io/claude-squad/">its site</a> — agents, git worktrees, tmux and <code>gh</code> prerequisites, <code>--autoyes</code>, AGPL-3.0.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <img src="/favicon.svg" alt="">
+    <span>trix · built in Rust with alacritty_terminal + ratatui · MIT licensed</span>
+    <a href="/compare/">compare</a>
+    <a class="r" href="https://github.com/leofle/trix">github ↗</a>
+  </footer>
+</div>
+</body>
+</html>

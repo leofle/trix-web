@@ -16,6 +16,7 @@ Install with Homebrew on macOS or Linux: `brew install leofle/trix/trix`. On Arc
 
 ## Docs
 
+- [Compare](https://trixapp.ai/compare/): how trix differs from tmux, Rex and claude-squad, including how to run Claude Code and Codex in parallel
 - [README](https://github.com/leofle/trix#readme): the full documentation
 - [Install](https://github.com/leofle/trix#install): Homebrew, pacman, release binaries and building from source
 - [Quick start](https://github.com/leofle/trix#quick-start): first steps

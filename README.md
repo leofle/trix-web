@@ -6,7 +6,8 @@ Live at https://trixapp.ai/
 
 ## Files
 
-- `index.html`: the whole site, with its CSS and JS inline. This includes the animated mascot and the preloader that shows while the page loads.
+- `index.html`: the homepage, with its CSS and JS inline. This includes the animated mascot and the preloader that shows while the page loads.
+- `compare/index.html`: a static comparison page (trix vs tmux, Rex and claude-squad), served at `/compare/`.
 - `logo.svg`: Trixy, the trix mascot. It's pixel art, 13×14 pixels.
 - `favicon.svg`: the tab icon. It's the same character centered in a square, and the site also uses it in the nav and footer.
 - `favicon.ico`: a copy of `brand/favicon/favicon.ico`, for browsers and tools that only look at `/favicon.ico`.
