@@ -1,6 +1,7 @@
-# Deploys the site to GitHub Pages, with the built-in copy of the latest trix
-# release refreshed first (scripts/refresh-releases.py). The hourly run picks up
-# new trix releases without a commit here.
+# Deploys the site to GitHub Pages, after scripts/refresh-releases.py refreshes
+# the built-in release copy, llms-full.txt, JSON-LD softwareVersion, and sitemap
+# lastmod dates. The hourly run picks up new trix releases and README changes
+# without a commit here.
 #
 # Needs Settings › Pages › Source set to "GitHub Actions".
 name: Deploy site
@@ -30,8 +31,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
-      - name: Refresh the built-in release copy
-        # If GitHub's API fails, deploy anyway with the copy that's in the repo.
+      - name: Refresh generated site files
+        # If a GitHub request fails, deploy anyway with the copies in the repo.
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
