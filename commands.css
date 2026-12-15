@@ -1,0 +1,29 @@
+.install {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: first baseline;
+  max-width: 100%;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--fg-hi);
+}
+.install .p { color: var(--done); user-select: none; }
+.install code { overflow-wrap: anywhere; }
+.install [role="status"] { grid-column: 2 / -1; color: var(--done); font-size: .9375rem; }
+.copy {
+  font: 500 .9375rem var(--mono);
+  color: var(--fg-hi);
+  background: var(--surface-hi);
+  border: 1px solid #707da7;
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.copy:hover { border-color: var(--accent); }
+@media (max-width: 480px) {
+  .install { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr); }
+  .copy { grid-column: 2; justify-self: start; margin-top: 8px; }
+}

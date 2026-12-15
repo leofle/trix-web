@@ -122,13 +122,13 @@ def changes(body):
     return out
 
 
-def render(rels):
+def render(rels, summaries):
     latest = rels[0]["tag_name"]
     shown = [(r, c) for r in rels if (c := changes(r["body"]))][:3]
     blocks = []
     for r, items in shown:
         lis = "\n".join(
-            f'          <li><a href="{attr(m[2])}">{esc(m[1])} <span class="pr">#{m[3]}</span></a></li>'
+            f'          <li><a href="{attr(m[2])}">{esc(summaries.get(m[3], m[1]))} <span class="pr">#{m[3]}</span></a></li>'
             if m[2] else f"          <li>{esc(m[1])}</li>"
             for m in items)
         is_latest = r["tag_name"] == latest
@@ -155,9 +155,11 @@ def write_if_changed(path: Path, text: str) -> bool:
 def refresh_index(page: Path, rels) -> bool:
     latest = rels[0]
     src = page.read_text(encoding="utf-8")
+    match = re.search(r'<script type="application/json" id="release-summaries">(.*?)</script>', src, re.S)
+    summaries = json.loads(match[1]) if match else {}
     new, n = re.subn(
         r'(<div class="rels" id="rels">\n).*?(\n    </div>\n  </section>)',
-        lambda m: m[1] + render(rels) + m[2],
+        lambda m: m[1] + render(rels, summaries) + m[2],
         src,
         count=1,
         flags=re.S,
