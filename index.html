@@ -270,7 +270,7 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .chrome span { margin-left: auto; margin-right: auto; font-size: .875rem; color: var(--dim); transform: translateX(-20px); }
 .topbar { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px; background: #16161e; white-space: nowrap; overflow: hidden; }
 .topbar .k { margin-left: auto; color: var(--dim); }
-.tbody { display: grid; grid-template-columns: 310px 1fr; min-height: 380px; }
+.tbody { display: grid; grid-template-columns: 310px 1fr; min-height: 27em; }
 .side { padding: 10px 0; border-right: 1px solid #222436; }
 .side h4 { margin: 0 0 6px; padding: 0 16px; font: 700 .8125rem var(--mono); letter-spacing: .14em; color: var(--dim); }
 .ag { padding: 6px 16px 7px 13px; border-left: 3px solid transparent; transition: background .25s; white-space: nowrap; }
@@ -288,12 +288,15 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .ag .un { color: var(--cyan); }
 .pane { position: relative; padding: 12px 16px; min-width: 0; display: flex; flex-direction: column; }
 .pane .lines { flex: 1; }
-.pfoot { display: flex; justify-content: flex-end; gap: 8px; color: var(--dim); border-top: 1px solid #222436; padding-top: 8px; margin-top: 10px; white-space: nowrap; overflow: hidden; }
+.pfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; color: var(--dim); border-top: 1px solid #222436; padding-top: 8px; margin-top: 10px; }
 .pfoot .sep { color: var(--dim); }
-.ptitle { display: flex; gap: 10px; color: var(--dim); border-bottom: 1px solid #222436; padding-bottom: 8px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; }
+/* The permission strip replaces the title visually, without moving the prompt. */
+.pane-heading { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; margin-bottom: 10px; }
+.ptitle, .strip { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; padding-block: 5px; }
+.ptitle { column-gap: 10px; color: var(--dim); border-bottom: 1px solid #222436; }
 .ptitle .nm { color: #c0caf5; font-weight: 700; }
 .ptitle .r { margin-left: auto; }
-.lines div { white-space: pre; overflow: hidden; text-overflow: ellipsis; min-height: 1.55em; }
+.lines div { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.55em; }
 .u { color: #c0caf5; } .u::before { content: "> "; color: var(--dim); }
 .dot { color: var(--done); } .dotw { color: #c0caf5; }
 .fd { color: var(--dim); }
@@ -302,9 +305,9 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .perm .h { color: var(--block); font-weight: 700; }
 .perm .sel { color: var(--accent); }
 .strip {
-  position: absolute; left: 16px; right: 16px; top: 8px; display: flex; gap: 12px; align-items: center;
-  background: var(--block); color: #1a1b26; font-weight: 700; padding: 5px 12px; border-radius: 6px;
-  transform: translateY(-140%); opacity: 0; transition: all .3s cubic-bezier(.2,.9,.3,1.3); white-space: nowrap; overflow: hidden;
+  z-index: 1; column-gap: 12px; padding-inline: 12px;
+  background: var(--block); color: #1a1b26; font-weight: 700; border-radius: 6px;
+  transform: translateY(-140%); opacity: 0; transition: transform .3s cubic-bezier(.2,.9,.3,1.3), opacity .3s;
 }
 .strip.on { transform: none; opacity: 1; }
 .strip .k { margin-left: auto; font-weight: 500; opacity: .8; }
@@ -316,13 +319,16 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .keyflash.on { opacity: 1; transform: none; }
 .c-work { color: var(--work); } .c-block { color: var(--block); font-weight: 700; } .c-done { color: var(--done); font-weight: 700; }
 .c-idle { color: var(--dim); } .c-acc { color: var(--accent); } .c-start { color: var(--cyan); }
+/* Reserve space for the tallest wrapped frame so the demo controls stay put. */
+@media (max-width: 960px) { .tbody { min-height: 28.5em; } }
+@media (max-width: 850px) { .tbody { min-height: 32.5em; } }
 @media (max-width: 760px) {
   .term { --c: .875rem; }
   .tbody { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .side { border-right: 0; }
   .pane { display: none; }
   .topbar .k { display: none; }
-  .ag .r2, .ag .r3, .toast { white-space: normal; }
+  .ag .r2, .ag .r3 { white-space: normal; }
   .topbar { min-height: 4.6em; align-content: center; }
 }
 .paused .mascot * { animation-play-state: paused !important; }
@@ -407,7 +413,7 @@ kbd { font: 700 .9375rem var(--mono); color: var(--fg-hi); background: var(--sur
 .crew { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 12px 0 16px; font-size: .9375rem; line-height: 1.55; position: relative; min-width: 0; }
 .crew h4 { margin: 0 0 6px; padding: 0 16px; font: 700 .8125rem var(--mono); letter-spacing: .14em; color: var(--dim); }
 .crew .by { color: var(--dim); }
-.toast { margin: 12px 16px 0; padding: 6px 12px; border-radius: 6px; background: var(--surface-hi); border-left: 3px solid var(--accent); color: #c0caf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast { margin: 12px 16px 0; padding: 6px 12px; border-radius: 6px; background: var(--surface-hi); border-left: 3px solid var(--accent); color: #c0caf5; overflow-wrap: anywhere; }
 .relnote { margin: -20px 0 24px; font-size: 1rem; color: var(--dim); }
 .relnote a { text-decoration: none; } .relnote b { color: var(--done); }
 .relnote code { color: var(--cyan); }
@@ -593,10 +599,12 @@ footer .r { margin-left: auto; }
     <div class="tbody">
       <div class="side"><h4 id="agcount">AGENTS 4</h4><div id="agents"></div></div>
       <div class="pane">
-        <div class="ptitle" id="ptitle"></div>
+        <div class="pane-heading">
+          <div class="ptitle" id="ptitle"></div>
+          <div class="strip" id="strip"></div>
+        </div>
         <div class="lines" id="lines"></div>
         <div class="pfoot" id="pfoot"></div>
-        <div class="strip" id="strip"></div>
       </div>
     </div>
     <div class="keyflash" id="keyflash">alt+a</div>

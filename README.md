@@ -48,11 +48,17 @@ python3 -m http.server
 
 then go to http://localhost:8000.
 
+## Checks
+
+Run `python3 -B -m unittest discover -s tests -v` from the repository root. The documentation tests use local fixtures. The layout test uses an installed Chrome or Chromium in headless mode with a temporary profile. Set `CHROME_BIN` to its executable if it isn't detected. Without a browser, that test is skipped.
+
 ## Version and what's new
 
 The version number (in the nav, the hero, the demo's top bar and the install section) and the "What's new" list come from GitHub's releases for `leofle/trix`. The page fetches them when it loads, so a new trix release shows up on the site without any change here.
 
 For a plain-language release highlight, add the trix pull request number and summary to `release-summaries` in `index.html`. Both the browser and the deploy script use this map and fall back to GitHub titles for new changes.
+
+The full documentation generator clarifies when worktrees separate edits. If it still detects an unconditional promise about agents overwriting each other’s files, the refresh reports an error and keeps the existing `llms-full.txt`. Check the upstream wording and update the rewrite and its tests before refreshing again.
 
 `index.html` also holds a copy of the latest release. It's what crawlers that don't run JavaScript see, most AI crawlers among them, and what shows if GitHub can't be reached. The deploy refreshes that copy, `llms-full.txt`, the JSON-LD `softwareVersion`, and sitemap dates (see below), so a new trix release or README change reaches the site within the hour without a commit here. The copies committed here can lag behind; to refresh them by hand, run `python3 scripts/refresh-releases.py`.
 
