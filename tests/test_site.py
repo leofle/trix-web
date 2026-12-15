@@ -35,6 +35,44 @@ class WorktreeDocs(unittest.TestCase):
         updated = "- **Isolation built in.** Select a separate checkout for each agent."
         self.assertEqual(generate(updated), refresh["LLMS_FULL_HEADER"] + updated + "\n")
 
+    def test_choose_where_edits_land_matches_the_checked_in_fallback(self):
+        # Exact upstream bullet from the trix README at d0f8d3c, before link rewriting.
+        source = (
+            "- **Choose where edits land.** With Worktree off, agents in the same folder edit the "
+            "same files. Turn Worktree on for a separate checkout under `.trix/worktrees/<name>` on "
+            "branch `trix/<name>`, excluded from Git automatically. Give parallel agents distinct "
+            "worktrees to keep their edits separate. A name whose worktree is already there reuses "
+            "it, unless an agent of another session is in it (or in a folder under it): then the "
+            "form, and `trix spawn --worktree`, say whose it is (`trix/foo is foo's worktree in "
+            "session sidebar: pick another name`). A repository can make those worktrees "
+            "[runnable](#runnable-worktrees): a setup command, its `.env` files, and a block of "
+            "ports for each. Closing an agent keeps its worktree and branch. When it's the last "
+            "agent there and the worktree is clean, the close dialog offers `r` to remove it too; "
+            "`alt+v` then `X` does the same from the review, once no session uses it "
+            "([Review](#review)). Until then git's own lock keeps the worktree from being removed "
+            "by hand."
+        )
+        reviewed = (ROOT / "llms-full.txt").read_text(encoding="utf-8")
+        bullet = refresh["isolation_bullet"](reviewed)
+        update = refresh["refresh_llms_full"]
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "llms-full.txt"
+            for incoming in (source, source.replace("same folder", "same\n  folder")):
+                dest.write_text(reviewed, encoding="utf-8")
+                with patch.dict(update.__globals__, ROOT=Path(tmp), fetch_readme=lambda: incoming):
+                    self.assertTrue(update())
+                    self.assertFalse(update())
+                self.assertEqual(refresh["isolation_bullet"](dest.read_text(encoding="utf-8")), bullet)
+            saved = dest.read_bytes()
+            for invalid in (source.replace("With Worktree off", "With Worktree on"),
+                            source + " Conflicts are impossible.",
+                            source + "\n- **Isolation built in.** Automatically isolated.",
+                            source + "\n" + source):
+                with patch.dict(update.__globals__, ROOT=Path(tmp), fetch_readme=lambda: invalid):
+                    with self.assertRaisesRegex(RuntimeError, "worktree"):
+                        update()
+                self.assertEqual(dest.read_bytes(), saved)
+
     def test_wrapped_worktree_claims_and_apostrophes(self):
         for claim in ("step on each other", "overwrite each other's files",
                       "overwrite each other’s files"):

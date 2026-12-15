@@ -57,10 +57,16 @@ ISOLATION_CLAIM = re.compile(
     r"never\s+(?:step\s+on\s+each\s+other|overwrite\s+each\s+other['’]s\s+files)\.",
     re.I,
 )
+WORKTREE_DEFAULT = "Worktree is off by default. Agents in the same folder share files."
 WORKTREE_NOTE = (
-    ". Worktree is off by default. Agents in the same folder share files. "
+    f". {WORKTREE_DEFAULT} "
     "Enable Worktree for each agent to keep edits in separate folders and branches, "
     "then review and merge the changes."
+)
+# The revised README explains both choices but leaves the default implicit.
+WORKTREE_OPENING = re.compile(
+    r"^(- \*\*Choose where edits land\.\*\*)\s+With\s+Worktree\s+off,\s+agents\s+"
+    r"in\s+the\s+same\s+folder\s+edit\s+the\s+same\s+files\.", re.M,
 )
 
 SITEMAP_PATHS = {
@@ -250,6 +256,7 @@ def llms_full_from_readme(md: str) -> str:
     if "120 fps" in body or "0.4%" in body or "10 MB of RAM" in body:
         raise RuntimeError("performance figures are still in the generated llms-full.txt")
     body = ISOLATION_CLAIM.sub(WORKTREE_NOTE, body)
+    body = WORKTREE_OPENING.sub(r"\1 " + WORKTREE_DEFAULT, body)
     body = absolutize_readme(body)
     # A changed lead-in or formatting must not silently republish the guarantee.
     prose = " ".join(re.sub(r"[*_`]", "", body).split())
@@ -262,7 +269,7 @@ def llms_full_from_readme(md: str) -> str:
 def isolation_bullet(text: str) -> str:
     """Compare the whole reviewed bullet, ignoring Markdown line wrapping."""
     bullets = re.findall(
-        r"^- \*\*Isolation built in\.\*\*.*?(?=\n(?:[-*] |[ \t]*\n|#)|\Z)",
+        r"^- \*\*(?:Isolation built in|Choose where edits land)\.\*\*.*?(?=\n(?:[-*] |[ \t]*\n|#)|\Z)",
         text, re.M | re.S,
     )
     if len(bullets) != 1:
