@@ -6,7 +6,8 @@
    loads; this copy is what no-JS crawlers, and visitors whose GitHub
    request fails, see.
 2. llms-full.txt, generated from the trix README, with local links
-   rewritten and the README's performance figures omitted.
+   rewritten, the README's performance figures omitted and the worktree
+   default clarified.
 3. sitemap.xml lastmod dates, bumped only for files this run rewrote.
 
 The Pages workflow runs it before every deploy. If a GitHub request fails,
@@ -49,6 +50,19 @@ STACK_BULLET = (
     "(the same one Zed uses) and `ratatui`.\n"
 )
 
+# Match only the legacy clause, including soft line breaks in the Markdown.
+# Preserve surrounding paths, reuse rules, links and any revised guidance.
+ISOLATION_CLAIM = re.compile(
+    r",\s+so\s+(?:parallel\s+agents|agents\s+(?:running|working)\s+in\s+parallel)\s+"
+    r"never\s+(?:step\s+on\s+each\s+other|overwrite\s+each\s+other['’]s\s+files)\.",
+    re.I,
+)
+WORKTREE_NOTE = (
+    ". Worktree is off by default. Agents in the same folder share files. "
+    "Enable Worktree for each agent to keep edits in separate folders and branches, "
+    "then review and merge the changes."
+)
+
 SITEMAP_PATHS = {
     f"{SITE}/": "index.html",
     f"{SITE}/compare/": "compare/index.html",
@@ -65,7 +79,7 @@ LLMS_FULL_HEADER = """\
 - [Source](https://github.com/leofle/trix): MIT licensed, Linux and macOS
 - [Short summary](https://trixapp.ai/llms.txt)
 
-The body below is the README with relative links pointed at GitHub, images dropped, and the “Fast” bullet’s performance figures omitted.
+This copy points relative links at GitHub, omits images and the “Fast” bullet’s performance figures, and clarifies when worktrees separate edits.
 
 ---
 
@@ -122,13 +136,19 @@ def changes(body):
     return out
 
 
-def render(rels):
+def render(rels, summaries):
+    # Keep this fallback in sync with the browser. One bad override should
+    # not hide the corresponding GitHub title or discard other valid entries.
+    summaries = {
+        key: value.strip() for key, value in summaries.items()
+        if isinstance(value, str) and value.strip()
+    } if isinstance(summaries, dict) else {}
     latest = rels[0]["tag_name"]
     shown = [(r, c) for r in rels if (c := changes(r["body"]))][:3]
     blocks = []
     for r, items in shown:
         lis = "\n".join(
-            f'          <li><a href="{attr(m[2])}">{esc(m[1])} <span class="pr">#{m[3]}</span></a></li>'
+            f'          <li><a href="{attr(m[2])}">{esc(summaries.get(m[3], m[1]))} <span class="pr">#{m[3]}</span></a></li>'
             if m[2] else f"          <li>{esc(m[1])}</li>"
             for m in items)
         is_latest = r["tag_name"] == latest
@@ -152,12 +172,22 @@ def write_if_changed(path: Path, text: str) -> bool:
     return True
 
 
+def reject_non_json_number(value):
+    # Python accepts NaN and infinities by default, unlike JSON.parse.
+    raise ValueError(f"invalid JSON number: {value}")
+
+
 def refresh_index(page: Path, rels) -> bool:
     latest = rels[0]
     src = page.read_text(encoding="utf-8")
+    match = re.search(r'<script type="application/json" id="release-summaries">(.*?)</script>', src, re.S)
+    try:
+        summaries = json.loads(match[1], parse_constant=reject_non_json_number) if match else {}
+    except ValueError:
+        summaries = {}
     new, n = re.subn(
         r'(<div class="rels" id="rels">\n).*?(\n    </div>\n  </section>)',
-        lambda m: m[1] + render(rels) + m[2],
+        lambda m: m[1] + render(rels, summaries) + m[2],
         src,
         count=1,
         flags=re.S,
@@ -219,14 +249,34 @@ def llms_full_from_readme(md: str) -> str:
         raise RuntimeError("Fast bullet matched but was not replaced")
     if "120 fps" in body or "0.4%" in body or "10 MB of RAM" in body:
         raise RuntimeError("performance figures are still in the generated llms-full.txt")
+    body = ISOLATION_CLAIM.sub(WORKTREE_NOTE, body)
     body = absolutize_readme(body)
+    # A changed lead-in or formatting must not silently republish the guarantee.
+    prose = " ".join(re.sub(r"[*_`]", "", body).split())
+    if re.search(r"\bnever (?:step on|overwrite) (?:e?ach other|one another)\b", prose, re.I):
+        raise RuntimeError("unqualified worktree isolation claim remains in llms-full.txt")
     body = re.sub(r"\n{3,}", "\n\n", body).strip() + "\n"
     return LLMS_FULL_HEADER + body
+
+
+def isolation_bullet(text: str) -> str:
+    """Compare the whole reviewed bullet, ignoring Markdown line wrapping."""
+    bullets = re.findall(
+        r"^- \*\*Isolation built in\.\*\*.*?(?=\n(?:[-*] |[ \t]*\n|#)|\Z)",
+        text, re.M | re.S,
+    )
+    if len(bullets) != 1:
+        raise RuntimeError("expected one worktree isolation bullet in llms-full.txt")
+    return " ".join(bullets[0].split())
 
 
 def refresh_llms_full() -> bool:
     dest = ROOT / "llms-full.txt"
     text = llms_full_from_readme(fetch_readme())
+    # Never infer that new wording is safe just because a phrase didn't match.
+    # The checked-in fallback is the reviewed reference for this one bullet.
+    if isolation_bullet(text) != isolation_bullet(dest.read_text(encoding="utf-8")):
+        raise RuntimeError("worktree isolation guidance changed; review it before refreshing llms-full.txt")
     if write_if_changed(dest, text):
         print(f"{dest} regenerated from the trix README ({len(text)} bytes)")
         return True

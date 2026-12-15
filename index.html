@@ -50,7 +50,7 @@
       "downloadUrl": "https://github.com/leofle/trix/releases/latest",
       "installUrl": "https://trixapp.ai/#install",
       "releaseNotes": "https://github.com/leofle/trix/releases",
-      "softwareVersion": "v1.7.17",
+      "softwareVersion": "v1.8.3",
       "author": { "@type": "Person", "name": "Lio Fleishman", "url": "https://github.com/leofle" },
       "softwareHelp": { "@type": "CreativeWork", "name": "trix README", "url": "https://github.com/leofle/trix#readme" },
       "sameAs": ["https://github.com/leofle/trix"],
@@ -59,7 +59,7 @@
         "Live state for each agent from its own hooks: working, needs you, done, idle",
         "Desktop notification, bell and a red strip when an agent needs you",
         "alt+a jumps to the agent that has waited longest",
-        "Git worktree per agent so parallel agents never overwrite each other",
+        "Optional Git worktrees for separate working folders and branches",
         "Review, commit, push and merge an agent's diff without leaving the terminal",
         "Context window gauge and token cost per agent",
         "Agents keep running after the terminal closes, and resume after a reboot",
@@ -78,7 +78,7 @@
         {
           "@type": "Question",
           "name": "How do I run several Claude Code sessions at once?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Run trix claude in your project, then press alt+n to start each new agent. Choose Worktree in the new-agent dialog to give an agent its own git worktree and branch, so agents working in parallel never overwrite each other's files. Press alt+g to see up to four of them side by side." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Run trix in your project and press Alt+N for each Claude session. Enable Worktree for each agent to give it a separate Git folder and branch. With Worktree off, agents in the same folder edit the same files. Press alt+g to see up to four of them side by side." }
         },
         {
           "@type": "Question",
@@ -88,12 +88,12 @@
         {
           "@type": "Question",
           "name": "How is trix different from tmux?",
-          "acceptedAnswer": { "@type": "Answer", "text": "tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also creates a git worktree for each parallel agent, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal. A longer comparison with Rex and claude-squad is at https://trixapp.ai/compare/." }
+          "acceptedAnswer": { "@type": "Answer", "text": "tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also offers optional Git worktrees, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal. A longer comparison with Rex and claude-squad is at https://trixapp.ai/compare/." }
         },
         {
           "@type": "Question",
           "name": "Does trix change my agent configs?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Everything trix hands an agent, such as Claude Code's hooks, is passed to that one process and kept only until trix's server stops. trix also never answers a permission prompt for you." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Everything trix hands an agent, such as Claude Code's hooks, is passed to that one process and kept only until trix's server stops. trix leaves permission prompts to you. The agent’s own mode determines which actions need a prompt." }
         },
         {
           "@type": "Question",
@@ -108,6 +108,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="commands.css">
+<script defer src="commands.js"></script>
 <style>
 :root {
   --bg: #0d0e15;
@@ -115,9 +117,9 @@
   --surface: #16161e;
   --surface-hi: #1f2233;
   --line: #262a3d;
-  --fg: #a9b1d6;
+  --fg: #c2cae7;
   --fg-hi: #e1e6ff;
-  --dim: #565f89;
+  --dim: #a5afd0;
   --muted: #414868;
   --accent: #7aa2f7;
   --mag: #bb9af7;
@@ -136,9 +138,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 16px/1.6 var(--mono);
+  font: 1rem/1.6 var(--mono);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-wrap: anywhere;
 }
 body::before {
   /* dot grid + two soft glows */
@@ -149,6 +151,17 @@ body::before {
     radial-gradient(rgba(169,177,214,.09) 1px, transparent 1px) 0 0 / 22px 22px;
 }
 a { color: inherit; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; }
+.skip-link { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px;
+  background: var(--surface); color: var(--fg-hi); transform: translateY(-150%); }
+.skip-link:focus { transform: none; }
+code { font-family: var(--mono); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #loader { display: none !important; }
+  .btn:hover, .card:hover, .docs a:hover { transform: none !important; }
+}
 .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
 @media (max-width: 600px) { .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
 
@@ -164,17 +177,20 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
   transform: translateX(-50%); border-radius: 50%; background: var(--done);
   box-shadow: 0 0 10px var(--done);
 }
-.navlinks { display: flex; gap: 22px; font-size: 14px; }
+.navlinks { display: flex; gap: 22px; font-size: 1rem; }
 .navlinks a { text-decoration: none; color: var(--dim); transition: color .15s; }
 .navlinks a:hover { color: var(--fg-hi); }
-@media (max-width: 760px) { .navlinks a:not(.gh) { display: none; } }
-.ver { margin: 0 auto 0 12px; font-size: 12px; text-decoration: none; color: var(--dim); border: 1px solid var(--line);
+@media (max-width: 960px) {
+  nav { flex-wrap: wrap; row-gap: 18px; }
+  .navlinks { width: 100%; flex-wrap: wrap; gap: 8px 18px; }
+}
+.ver { margin: 0 auto 0 12px; font-size: .875rem; text-decoration: none; color: var(--dim); border: 1px solid var(--line);
   border-radius: 999px; padding: 2px 9px; transition: color .15s, border-color .15s; }
 .ver:hover { color: var(--fg-hi); border-color: var(--accent); }
 
 /* ---------- hero ---------- */
-.hero { display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: 40px; padding: 48px 0 56px; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cyan);
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 40px; padding: 48px 0 56px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .9375rem; color: var(--cyan);
   border: 1px solid var(--line); background: rgba(22,22,30,.7); padding: 5px 12px; border-radius: 999px; }
 .eyebrow b { color: var(--work); font-weight: 500; }
 a.eyebrow { text-decoration: none; transition: border-color .15s; }
@@ -187,19 +203,7 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
   background: var(--block); opacity: .35; border-radius: 4px; }
 .lede { font-size: 16.5px; max-width: 34em; color: var(--fg); margin: 0 0 30px; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.install {
-  display: inline-flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  font-size: 14.5px; color: var(--fg-hi); max-width: 100%;
-}
-.install .p { color: var(--done); }
-.install code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.copy {
-  font: 500 12px var(--mono); color: var(--fg); background: var(--surface-hi); border: 1px solid var(--line);
-  border-radius: 8px; padding: 6px 10px; cursor: pointer; flex: none; transition: all .15s;
-}
-.copy:hover { color: var(--fg-hi); border-color: var(--accent); }
-.btn { text-decoration: none; font-size: 14.5px; padding: 12px 18px; border-radius: 12px; color: var(--bg);
+.btn { text-decoration: none; font-size: 1rem; padding: 12px; border-radius: 12px; color: var(--bg);
   background: linear-gradient(135deg, var(--mag), var(--accent) 60%, var(--cyan)); font-weight: 700;
   box-shadow: 0 8px 30px -8px rgba(122,162,247,.6); transition: transform .15s; }
 .btn:hover { transform: translateY(-2px); }
@@ -213,7 +217,7 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .stage[data-state="working"] { --glow: rgba(224,175,104,.28); }
 .stage .mascot { width: min(100%, 360px); position: relative; }
 .bubble {
-  position: absolute; top: 8%; right: 2%; font-size: 13px; color: var(--fg-hi); background: var(--surface);
+  position: absolute; top: 8%; right: 2%; font-size: .9375rem; color: var(--fg-hi); background: var(--surface);
   border: 1px solid var(--line); padding: 8px 12px; border-radius: 12px 12px 12px 4px; white-space: nowrap;
   box-shadow: 0 10px 30px -10px #000; transition: border-color .3s;
 }
@@ -221,12 +225,12 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .stage[data-state="blocked"] .bubble { border-color: var(--block); }
 
 @media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; padding-top: 16px; gap: 8px; }
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 16px; gap: 8px; }
   .stage { order: -1; }
   .stage .mascot { width: 216px; }
-  .bubble { right: auto; left: calc(50% + 70px); top: 6%; }
+  .bubble { right: max(0px, calc(50% - 260px)); top: 6%; }
 }
-@media (max-width: 480px) { .bubble { left: auto; right: 0; top: 0; } }
+@media (max-width: 600px) { .bubble { left: auto; right: 0; top: 0; } }
 
 /* ---------- mascot ---------- */
 /* Pixel art: one SVG unit is one pixel, and everything moves in whole pixels (steps). */
@@ -234,6 +238,7 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .mascot[data-state="working"] { --st: var(--work); }
 .mascot[data-state="blocked"] { --st: var(--block); }
 .mascot[data-state="done"]    { --st: var(--done); }
+.mascot[data-state="unseen"]  { --st: var(--cyan); }
 .mascot .bulb, .mascot .bulb-glow { fill: var(--st); transition: fill .3s; }
 .mascot .bulb-glow { opacity: 0; }  /* the light: off when idle */
 .mascot:not([data-state="idle"]) .bulb-glow { opacity: .3; }
@@ -258,19 +263,19 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 
 /* ---------- terminal demo ---------- */
 .term {
-  --c: 13.5px;
+  --c: .9375rem;
   font: 400 var(--c)/1.55 var(--mono); color: #a9b1d6; background: #1a1b26;
   border: 1px solid var(--line); border-radius: 14px; overflow: hidden; position: relative;
   box-shadow: 0 40px 100px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.02) inset;
 }
 .chrome { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: #16161e; border-bottom: 1px solid var(--line); }
 .chrome i { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); }
-.chrome span { margin-left: auto; margin-right: auto; font-size: 12px; color: var(--dim); transform: translateX(-20px); }
-.topbar { display: flex; gap: 18px; padding: 8px 16px; background: #16161e; white-space: nowrap; overflow: hidden; }
+.chrome span { margin-left: auto; margin-right: auto; font-size: .875rem; color: var(--dim); transform: translateX(-20px); }
+.topbar { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px; background: #16161e; white-space: nowrap; overflow: hidden; }
 .topbar .k { margin-left: auto; color: var(--dim); }
-.tbody { display: grid; grid-template-columns: 290px 1fr; min-height: 380px; }
+.tbody { display: grid; grid-template-columns: 310px 1fr; min-height: 27em; }
 .side { padding: 10px 0; border-right: 1px solid #222436; }
-.side h4 { margin: 0 0 6px; padding: 0 16px; font: 700 11px var(--mono); letter-spacing: .14em; color: var(--dim); }
+.agent-count { margin: 0 0 6px; padding: 0 16px; font: 700 .8125rem var(--mono); letter-spacing: .14em; color: var(--dim); }
 .ag { padding: 6px 16px 7px 13px; border-left: 3px solid transparent; transition: background .25s; white-space: nowrap; }
 .ag.sel { background: #24283b; border-left-color: var(--accent); }
 .ag.blk { background: rgba(247,118,142,.09); }
@@ -286,12 +291,15 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .ag .un { color: var(--cyan); }
 .pane { position: relative; padding: 12px 16px; min-width: 0; display: flex; flex-direction: column; }
 .pane .lines { flex: 1; }
-.pfoot { display: flex; justify-content: flex-end; gap: 8px; color: var(--dim); border-top: 1px solid #222436; padding-top: 8px; margin-top: 10px; white-space: nowrap; overflow: hidden; }
-.pfoot .sep { color: var(--muted); }
-.ptitle { display: flex; gap: 10px; color: var(--dim); border-bottom: 1px solid #222436; padding-bottom: 8px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; }
+.pfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; color: var(--dim); border-top: 1px solid #222436; padding-top: 8px; margin-top: 10px; }
+.pfoot .sep { color: var(--dim); }
+/* The permission strip replaces the title visually, without moving the prompt. */
+.pane-heading { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; margin-bottom: 10px; }
+.ptitle, .strip { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; padding-block: 5px; }
+.ptitle { column-gap: 10px; color: var(--dim); border-bottom: 1px solid #222436; }
 .ptitle .nm { color: #c0caf5; font-weight: 700; }
 .ptitle .r { margin-left: auto; }
-.lines div { white-space: pre; overflow: hidden; text-overflow: ellipsis; min-height: 1.55em; }
+.lines div { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.55em; }
 .u { color: #c0caf5; } .u::before { content: "> "; color: var(--dim); }
 .dot { color: var(--done); } .dotw { color: #c0caf5; }
 .fd { color: var(--dim); }
@@ -300,9 +308,9 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .perm .h { color: var(--block); font-weight: 700; }
 .perm .sel { color: var(--accent); }
 .strip {
-  position: absolute; left: 16px; right: 16px; top: 8px; display: flex; gap: 12px; align-items: center;
-  background: var(--block); color: #1a1b26; font-weight: 700; padding: 5px 12px; border-radius: 6px;
-  transform: translateY(-140%); opacity: 0; transition: all .3s cubic-bezier(.2,.9,.3,1.3); white-space: nowrap; overflow: hidden;
+  z-index: 1; column-gap: 12px; padding-inline: 12px;
+  background: var(--block); color: #1a1b26; font-weight: 700; border-radius: 6px;
+  transform: translateY(-140%); opacity: 0; transition: transform .3s cubic-bezier(.2,.9,.3,1.3), opacity .3s;
 }
 .strip.on { transform: none; opacity: 1; }
 .strip .k { margin-left: auto; font-weight: 500; opacity: .8; }
@@ -314,14 +322,20 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .keyflash.on { opacity: 1; transform: none; }
 .c-work { color: var(--work); } .c-block { color: var(--block); font-weight: 700; } .c-done { color: var(--done); font-weight: 700; }
 .c-idle { color: var(--dim); } .c-acc { color: var(--accent); } .c-start { color: var(--cyan); }
+/* Reserve space for the tallest wrapped frame so the demo controls stay put. */
+@media (max-width: 960px) { .tbody { min-height: 28.5em; } }
+@media (max-width: 850px) { .tbody { min-height: 32.5em; } }
 @media (max-width: 760px) {
-  .term { --c: 12.5px; }
-  .tbody { grid-template-columns: 1fr; min-height: 0; }
+  .term { --c: .875rem; }
+  .tbody { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .side { border-right: 0; }
   .pane { display: none; }
   .topbar .k { display: none; }
+  .ag .r2, .ag .r3 { white-space: normal; }
+  .topbar { min-height: 4.6em; align-content: center; }
 }
-.under { text-align: center; color: var(--dim); font-size: 13px; margin: 16px 0 0; }
+.paused .mascot * { animation-play-state: paused !important; }
+.under { text-align: center; color: var(--dim); font-size: .9375rem; margin: 16px 0 0; }
 
 /* ---------- sections ---------- */
 section { padding: 88px 0 0; }
@@ -334,7 +348,7 @@ h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--display); color: var(--fg-hi); l
 .card:hover { border-color: #3b4261; transform: translateY(-3px); }
 .card .ic { font-size: 22px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--surface-hi); margin-bottom: 14px; }
 .card h3 { font: 700 18px/1.25 var(--display); color: var(--fg-hi); margin: 0 0 8px; }
-.card p { margin: 0; font-size: 14px; color: var(--fg); }
+.card p { margin: 0; font-size: 1rem; color: var(--fg); }
 .card code, .sub code { color: var(--cyan); font-size: .95em; }
 
 /* states */
@@ -342,67 +356,86 @@ h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--display); color: var(--fg-hi); l
 .states .mascot { width: 216px; margin: 0 auto; display: block; }
 .chips { display: grid; gap: 10px; }
 .chip { display: grid; grid-template-columns: 44px 130px 1fr; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 12px;
-  border: 1px solid var(--line); background: rgba(22,22,30,.75); cursor: default; transition: border-color .2s, background .2s; font-size: 14px; }
+  border: 1px solid var(--line); background: rgba(22,22,30,.75); cursor: pointer; transition: border-color .2s, background .2s; font: inherit; text-align: left; color: var(--fg); }
 .chip .g { font-size: 20px; text-align: center; }
 .chip b { color: var(--fg-hi); font-weight: 700; }
 .chip span:last-child { color: var(--dim); }
-.chip.on { border-color: currentColor; }
-.chip[data-s="working"].on { border-color: var(--work); background: rgba(224,175,104,.07); }
-.chip[data-s="blocked"].on { border-color: var(--block); background: rgba(247,118,142,.07); }
-.chip[data-s="done"].on    { border-color: var(--done); background: rgba(158,206,106,.07); }
-.chip[data-s="idle"].on    { border-color: var(--dim); }
-.chip[data-s="unseen"].on  { border-color: var(--cyan); background: rgba(125,207,255,.06); }
+.chip[aria-pressed="true"] { box-shadow: inset 4px 0 var(--fg-hi); }
+.chip[data-s="working"][aria-pressed="true"] { border-color: var(--work); background: rgba(224,175,104,.07); }
+.chip[data-s="blocked"][aria-pressed="true"] { border-color: var(--block); background: rgba(247,118,142,.07); }
+.chip[data-s="done"][aria-pressed="true"] { border-color: var(--done); background: rgba(158,206,106,.07); }
+.chip[data-s="idle"][aria-pressed="true"] { border-color: var(--dim); }
+.chip[data-s="unseen"][aria-pressed="true"] { border-color: var(--cyan); background: rgba(125,207,255,.06); }
 @media (max-width: 760px) {
   .states { grid-template-columns: 1fr; gap: 16px; }
   .states .mascot { width: 162px; }
   .chip { grid-template-columns: 36px 1fr; }
-  .chip span:last-child { grid-column: 2; font-size: 13px; }
+  .chip span:last-child { grid-column: 2; }
 }
 
 /* keys */
 .keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 40px; }
 @media (max-width: 700px) { .keys { grid-template-columns: 1fr; } }
-.key { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; }
+.key { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px dashed var(--line); font-size: 1rem; }
 .key span { margin-left: auto; color: var(--dim); text-align: right; }
-kbd { font: 700 13px var(--mono); color: var(--fg-hi); background: var(--surface-hi); border: 1px solid #3b4261;
+kbd { font: 700 .9375rem var(--mono); color: var(--fg-hi); background: var(--surface-hi); border: 1px solid #3b4261;
   border-bottom-width: 3px; border-radius: 7px; padding: 3px 8px; white-space: nowrap; }
 
-/* install */
-.code { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; font-size: 14.5px; overflow-x: auto; }
-.code div { white-space: pre; }
-.code .p { color: var(--done); user-select: none; }
-.code .cm { color: var(--dim); }
-.code div.wrap { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
+/* first run */
+.steps { padding-left: 1.7rem; margin: 0; }
+.steps li { padding: 20px 0 24px 8px; border-top: 1px solid var(--line); }
+.steps li::marker { color: var(--accent); font-weight: bold; }
+.steps h3 { font: 700 1.4rem/1.25 var(--display); color: var(--fg-hi); margin: 0 0 12px; }
+.steps h4 { margin: 0; color: var(--cyan); }
+.steps p, #install .codex-note { max-width: 68ch; margin: 12px 0; }
+.steps a, summary { color: var(--accent); }
+.steps summary { cursor: pointer; margin: 12px 0; }
+.methods { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); margin: 16px 0; }
+.methods > div { background: var(--bg2); padding: clamp(12px, 2vw, 22px); border: 1px solid var(--line); border-radius: 14px; }
+.methods .install { display: grid; margin-top: 10px; }
+#arch .install code { word-break: break-all; }
+@media (max-width: 600px) {
+  .steps { padding: 0; list-style-position: inside; }
+  .steps li { padding-left: 0; }
+  .steps h3 { display: inline; }
+  .steps li > .install { margin-top: 12px; }
+}
 
 /* agent control */
+.code { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; font-size: 1rem; overflow-x: auto; }
+.code div { white-space: pre-wrap; overflow-wrap: anywhere; }
+.code .p { color: var(--done); user-select: none; }
+.code .cm { color: var(--dim); }
 .persist { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: stretch; }
 @media (max-width: 900px) { .persist { grid-template-columns: 1fr; } }
-.persist .code { font-size: 13px; line-height: 1.6; margin: 0; }
+.persist .code { font-size: .9375rem; line-height: 1.6; margin: 0; }
 .code .o { color: #c0caf5; }
 
 .k-claude { color: #ff9e64; } .k-codex { color: var(--cyan); }
 .k-grok { color: #c0caf5; } .k-opencode { color: var(--accent); } .k-cursor { color: #9cb4fb; }
-.crew { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 12px 0 16px; font-size: 13.5px; line-height: 1.55; position: relative; min-width: 0; }
-.crew h4 { margin: 0 0 6px; padding: 0 16px; font: 700 11px var(--mono); letter-spacing: .14em; color: var(--dim); }
-.crew .by { color: var(--muted); }
-.toast { margin: 12px 16px 0; padding: 6px 12px; border-radius: 6px; background: var(--surface-hi); border-left: 3px solid var(--accent); color: #c0caf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.relnote { margin: -20px 0 24px; font-size: 14px; color: var(--dim); }
+.crew { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 12px 0 16px; font-size: .9375rem; line-height: 1.55; position: relative; min-width: 0; }
+.crew .by { color: var(--dim); }
+.toast { margin: 12px 16px 0; padding: 6px 12px; border-radius: 6px; background: var(--surface-hi); border-left: 3px solid var(--accent); color: #c0caf5; overflow-wrap: anywhere; }
+.relnote { margin: -20px 0 24px; font-size: 1rem; color: var(--dim); }
 .relnote a { text-decoration: none; } .relnote b { color: var(--done); }
 .relnote code { color: var(--cyan); }
-.codex-note { margin-top: 16px; font-size: 13.5px; color: var(--dim); }
+.codex-note { margin-top: 16px; font-size: .9375rem; color: var(--dim); }
 .codex-note code { color: var(--cyan); }
-.sub a, .codex-note a { color: var(--accent); text-decoration: none; }
+.sub a, .codex-note a { color: var(--accent); text-underline-offset: .2em; }
 .sub a:hover, .codex-note a:hover { text-decoration: underline; }
 
 /* links to the README */
-.more { display: inline-block; margin-top: 18px; font-size: 14px; color: var(--accent); text-decoration: none; }
+.more { display: inline-block; margin-top: 18px; font-size: 1rem; color: var(--accent); text-decoration: none; }
 .more:hover { text-decoration: underline; }
-.more-line { margin: 18px 0 0; font-size: 14px; color: var(--dim); }
+.more-line { margin: 18px 0 0; font-size: 1rem; color: var(--dim); }
 .more-line .more { margin-top: 0; }
 
 /* supported agents */
+.setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 24px; margin-bottom: 24px; }
+.setup p { margin: 0; }
+.setup strong { color: var(--fg-hi); }
 .agents-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.agent { font-weight: 700; font-size: 14px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(22,22,30,.75); }
+.agent { font-weight: 700; font-size: 1rem; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(22,22,30,.75); }
 .agent.any { color: var(--dim); font-weight: 500; border-style: dashed; }
 
 /* everything else */
@@ -413,14 +446,14 @@ kbd { font: 700 13px var(--mono); color: var(--fg-hi); background: var(--surface
 .docs a:hover { border-color: var(--accent); transform: translateY(-2px); }
 .docs b { font: 700 16px/1.25 var(--display); color: var(--fg-hi); }
 .docs b::after { content: " ↗"; color: var(--dim); font-weight: 500; }
-.docs span { font-size: 13px; color: var(--dim); }
+.docs span { font-size: .9375rem; color: var(--dim); }
 
 /* questions */
 .faq { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 @media (max-width: 760px) { .faq { grid-template-columns: 1fr; } }
 .faq > div { background: rgba(22,22,30,.75); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
 .faq h3 { font: 700 17px/1.3 var(--display); color: var(--fg-hi); margin: 0 0 8px; }
-.faq p { margin: 0; font-size: 14px; }
+.faq p { margin: 0; font-size: 1rem; }
 .faq code { color: var(--cyan); font-size: .95em; }
 .faq a { color: var(--accent); text-decoration: none; }
 .faq a:hover { text-decoration: underline; }
@@ -431,20 +464,20 @@ kbd { font: 700 13px var(--mono); color: var(--fg-hi); background: var(--surface
 .rel.latest { border-color: #3b4261; }
 .rel .tag { font: 700 18px/1.25 var(--display); color: var(--fg-hi); text-decoration: none; }
 .rel .tag:hover { color: var(--accent); }
-.rel .when { display: block; color: var(--dim); font-size: 13px; margin-top: 4px; }
+.rel .when { display: block; color: var(--dim); font-size: .9375rem; margin-top: 4px; }
 .rel .pill { display: inline-block; margin-top: 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--done); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; }
-.rel ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.rel ul { margin: 0; padding: 0; list-style: none; font-size: 1rem; }
 .rel li { padding-left: 1.4em; position: relative; }
 .rel li + li { margin-top: 6px; }
 .rel li::before { content: "▸"; position: absolute; left: 0; color: var(--accent); }
 .rel li a { text-decoration: none; }
 .rel li a:hover { color: var(--fg-hi); text-decoration: underline; }
-.rel li .pr { color: var(--dim); font-size: 12.5px; }
+.rel li .pr { color: var(--dim); font-size: .875rem; }
 @media (max-width: 600px) { .rel { grid-template-columns: 1fr; gap: 10px; } }
 .k-copilot { color: #9ece6a; } .k-muse { color: #bb9af7; }
 .k-gemini { color: #7aa2f7; } .k-antigravity { color: #e0af68; } .k-amp { color: #73daca; }
 
-footer { margin-top: 110px; padding: 30px 0 40px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+footer { margin-top: 110px; padding: 30px 0 40px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: .9375rem; color: var(--dim); }
 footer img { width: 32px; }
 footer a { text-decoration: none; color: var(--dim); }
 footer a:hover { color: var(--fg-hi); }
@@ -463,9 +496,7 @@ footer .r { margin-left: auto; }
   62.5% { transform: translate(0, -1px); } 75%, 100% { transform: translate(-1px, -1px); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+
 </style>
 <noscript><style>#loader { display: none; }</style></noscript>
 </head>
@@ -493,21 +524,6 @@ footer .r { margin-left: auto; }
   </g>
 </svg>
 </div>
-<script>
-  // Hide the loader once the page has loaded, but keep it up for at least one
-  // trip of the light (.8s) so it doesn't just flicker. Never longer than 5s.
-  (() => {
-    const el = document.getElementById('loader');
-    let done = false;
-    const hide = () => {
-      if (done) return; done = true;
-      setTimeout(() => { el.classList.add('gone'); setTimeout(() => el.remove(), 400); },
-                 Math.max(0, 800 - performance.now()));
-    };
-    if (document.readyState === 'complete') hide(); else addEventListener('load', hide);
-    setTimeout(hide, 5000);
-  })();
-</script>
 
 <!-- The mascot. Cloned wherever a [data-mascot] placeholder sits. -->
 <template id="mascot-tpl">
@@ -532,9 +548,41 @@ footer .r { margin-left: auto; }
 </template>
 
 <div class="wrap">
+  <script>
+    // Keep the page out of the tab order until the overlay has finished fading.
+    // Tab dismisses it immediately so the first keystroke reaches the skip link.
+    (() => {
+      const page = document.currentScript.parentElement;
+      const loader = document.getElementById('loader');
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (motion.matches) { loader.remove(); return; }
+      page.inert = true;
+      function finish() {
+        loader.remove();
+        page.inert = false;
+        removeEventListener('keydown', onKey);
+        motion.removeEventListener('change', finish);
+        clearTimeout(timer);
+      }
+      function onKey(event) { if (event.key === 'Tab') finish(); }
+      function fade() {
+        loader.classList.add('gone');
+        timer = setTimeout(finish, 400);
+      }
+      let timer = setTimeout(fade, 5000);
+      addEventListener('keydown', onKey);
+      motion.addEventListener('change', finish);
+      addEventListener('load', () => {
+        if (!loader.isConnected || loader.classList.contains('gone')) return;
+        clearTimeout(timer);
+        timer = setTimeout(fade, Math.max(0, 800 - performance.now()));
+      }, { once: true });
+    })();
+  </script>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <nav>
-    <a class="brand" href="#"><img src="favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
-    <a class="ver" href="https://github.com/leofle/trix/releases/latest" data-version-link><span data-version>v1.7.17</span></a>
+    <a class="brand" aria-label="trix home" href="#"><img src="favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
+    <a class="ver" href="https://github.com/leofle/trix/releases/latest" data-version-link><span data-version>v1.8.3</span></a>
     <div class="navlinks">
       <a href="#features">features</a>
       <a href="#supported">agents</a>
@@ -546,57 +594,64 @@ footer .r { margin-left: auto; }
     </div>
   </nav>
 
+  <main id="main" tabindex="-1">
   <header class="hero">
     <div>
-      <a class="eyebrow" href="#new"><b>⠹</b> a workspace where coding agents live <span class="evr">· <span data-version>v1.7.17</span> is out →</span></a>
+      <a class="eyebrow" href="#new"><b>⠹</b> a workspace where coding agents live <span class="evr">· <span data-version>v1.8.3</span> is out →</span></a>
       <h1>Know which agent <span class="needs">needs you.</span></h1>
       <p class="lede">trix is a free, open-source terminal workspace for AI coding agents. Run Claude Code, Codex, Grok, OpenCode, Cursor, Copilot, Muse, Gemini, Antigravity, Amp, shells or any CLI agent side by side. trix shows you at a glance which one is working, which one is waiting on you, and which one finished while you were looking elsewhere.</p>
       <div class="cta">
-        <div class="install"><span class="p">$</span><code>brew install leofle/trix/trix</code><button class="copy" data-copy="brew install leofle/trix/trix">copy</button></div>
-        <a class="btn" href="#install">get trix →</a>
+        <div class="install"><span class="p" aria-hidden="true">$</span><code>brew install leofle/trix/trix</code></div>
+        <a class="btn" href="#install">setup guide →</a>
       </div>
-      <p class="codex-note">Arch or Omarchy? <a href="#install">Use the pacman package ↓</a></p>
+      <p class="codex-note">Homebrew for macOS and Linux · <a href="#arch">Arch or Omarchy with pacman ↓</a></p>
     </div>
-    <div class="stage" id="hero-stage" data-state="working">
+    <div class="stage" id="hero-stage" aria-hidden="true" data-state="working">
       <div data-mascot id="hero-mascot"></div>
       <div class="bubble" id="bubble"><span class="g c-work">⠹</span> 2 agents working</div>
     </div>
   </header>
 
   <!-- live, scripted replica of the trix UI -->
-  <div class="term" id="term" aria-label="Animated demo of the trix interface">
+  <div class="term" id="term" role="img" aria-label="Workspace example with four agents. When api asks for permission, Alt+A jumps to its pane for your decision.">
     <div class="chrome"><i></i><i></i><i></i><span>trix — ~/code</span></div>
     <div class="topbar" id="topbar"></div>
     <div class="tbody">
-      <div class="side"><h4 id="agcount">AGENTS 4</h4><div id="agents"></div></div>
+      <div class="side"><div class="agent-count" aria-hidden="true">AGENTS 4</div><div id="agents"></div></div>
       <div class="pane">
-        <div class="ptitle" id="ptitle"></div>
+        <div class="pane-heading">
+          <div class="ptitle" id="ptitle"></div>
+          <div class="strip" id="strip"></div>
+        </div>
         <div class="lines" id="lines"></div>
         <div class="pfoot" id="pfoot"></div>
-        <div class="strip" id="strip"></div>
       </div>
     </div>
     <div class="keyflash" id="keyflash">alt+a</div>
   </div>
-  <p class="under">That loop runs on its own: an agent asks for permission, the strip appears, <kbd>alt+a</kbd> takes you straight there.</p>
+  <p class="under">When an agent asks for permission, press <kbd>alt+a</kbd> in trix to jump to its pane and decide. <button class="copy" id="pause" hidden>Pause animation</button></p>
 
   <section id="features">
     <h2>The agent comes first.</h2>
     <p class="sub">tmux and zellij don't know anything about agents. trix is built around what each agent is doing.</p>
     <div class="grid">
-      <div class="card"><div class="ic c-acc">⚓</div><h3>Agents report in</h3><p>Agents tell trix when you send a prompt, when they run a tool, when they need you and when they finish. trix doesn't scrape the screen to guess, and it never edits your agent configs.</p></div>
-      <div class="card"><div class="ic c-block">▲</div><h3>Never miss one that needs you</h3><p>When an agent is waiting on you, a red bar drops over the pane you're in, and you get a desktop notification and a bell. A chime plays when work you haven't seen finishes.</p></div>
-      <div class="card"><div class="ic c-work">⌥</div><h3>One key to what matters</h3><p>Press <code>alt+a</code> to jump to the agent that has waited on you the longest. If nothing is waiting, it takes you to finished work you haven't looked at yet.</p></div>
-      <div class="card"><div class="ic c-start">▦</div><h3>See every agent at once</h3><p>Press <code>alt+g</code> to see your agents side by side, updating live. Agents waiting on you turn red, so you know where to look first.</p></div>
-      <div class="card"><div class="ic c-done">⑂</div><h3>Worktrees built in</h3><p>Each agent can work in its own git worktree on its own branch, so agents running in parallel never overwrite each other's files.</p></div>
-      <div class="card"><div class="ic" style="color:var(--mag)">↻</div><h3>Close the window, keep the agents</h3><p>Agents run in a background server. Close the terminal and they keep working. After a crash or a reboot, each one resumes the conversation it was in.</p></div>
+      <div class="card"><div aria-hidden="true" class="ic c-acc">⚓</div><h3>Agents report in</h3><p>Agents tell trix when you send a prompt, when they run a tool, when they need you and when they finish. When hooks aren’t available, trix can also detect prompts from terminal output.</p></div>
+      <div class="card"><div aria-hidden="true" class="ic c-block">▲</div><h3>Never miss one that needs you</h3><p>When an agent is waiting on you, a red bar drops over the pane you're in, and you get a desktop notification and a bell. A chime plays when work you haven't seen finishes.</p></div>
+      <div class="card"><div aria-hidden="true" class="ic c-work">⌥</div><h3>One key to what matters</h3><p>Press <code>alt+a</code> to jump to the agent that has waited on you the longest. If nothing is waiting, it takes you to finished work you haven't looked at yet.</p></div>
+      <div class="card"><div aria-hidden="true" class="ic c-start">▦</div><h3>See every agent at once</h3><p>Press <code>alt+g</code> to see your agents side by side, updating live. Agents waiting on you turn red, so you know where to look first.</p></div>
+      <div class="card"><div aria-hidden="true" class="ic c-done">⑂</div><h3>Worktrees built in</h3><p>Worktree is off by default. Agents in the same folder can overwrite each other’s edits. Turn it on for each agent to get separate Git folders and branches. Review and merge the changes when ready.</p></div>
+      <div class="card"><div aria-hidden="true" class="ic" style="color:var(--mag)">↻</div><h3>Close the window, keep the agents</h3><p>Agents run in a background server. Close the terminal and they keep working. After a crash or a reboot, each one resumes the conversation it was in.</p></div>
     </div>
     <p class="more-line">Also: search across every agent, one prompt to many agents, a context gauge, layouts, named sessions and 24 themes. <a class="more" href="https://github.com/leofle/trix#why">Full feature list ↗</a></p>
   </section>
 
   <section id="supported">
     <h2>Bring your agent.</h2>
-    <p class="sub">trix starts each agent itself and hands it what it needs, so your configs stay untouched. If you don't have an agent yet, its pane installs it the first time you start it.</p>
+    <p class="sub">If trix can’t find a supported agent on your PATH, trix installs its command-line tool in the pane before starting it. Depending on the agent, it uses mise, Homebrew, npm or a vendor install script. <a href="https://github.com/leofle/trix#not-installed-yet">Check the source for your agent ↗</a></p>
+    <div class="setup">
+      <p><strong>Accounts and costs.</strong> trix is free. You sign in to your agent separately. Your provider may require a subscription or charge for usage.</p>
+      <p><strong>Permissions.</strong> In Auto mode, an agent can edit files or run permitted commands without asking. Check its mode and rules before sending a task. If a prompt appears, you decide how to answer it.</p>
+    </div>
     <div class="agents-row">
       <span class="agent k-claude">claude</span>
       <span class="agent k-codex">codex</span>
@@ -615,24 +670,24 @@ footer .r { margin-left: auto; }
 
   <section id="states">
     <h2>Five states, one glance.</h2>
-    <p class="sub">Hover a state to see it. The mascot's antenna uses the same colors the sidebar does.</p>
+    <p class="sub">Hover to preview a state on the antenna. Click, tap or press Enter or Space to select it.</p>
     <div class="states">
       <div data-mascot id="state-mascot"></div>
-      <div class="chips" id="chips">
-        <div class="chip" data-s="working"><span class="g c-work" data-spin>⠹</span><b>working</b><span>prompt submitted, tools running, or sustained output</span></div>
-        <div class="chip" data-s="blocked"><span class="g c-block">▲</span><b>needs you</b><span>permission request, a question, or an approval prompt on screen</span></div>
-        <div class="chip" data-s="done"><span class="g c-done">✓</span><b>done</b><span>the turn finished, or work went quiet</span></div>
-        <div class="chip" data-s="idle"><span class="g c-idle">○</span><b>idle</b><span>sitting at the prompt</span></div>
-        <div class="chip" data-s="unseen"><span class="g" style="color:var(--cyan)">•</span><b>unseen</b><span>finished or asked something while you were elsewhere</span></div>
+      <div class="chips" role="group" aria-label="Select an agent state">
+        <button type="button" class="chip" data-s="working"><span aria-hidden="true" class="g c-work" data-spin>⠹</span><b>working</b><span>prompt submitted, tools running, or sustained output</span></button>
+        <button type="button" class="chip" data-s="blocked"><span aria-hidden="true" class="g c-block">▲</span><b>needs you</b><span>permission request, a question, or an approval prompt on screen</span></button>
+        <button type="button" class="chip" data-s="done"><span aria-hidden="true" class="g c-done">✓</span><b>done</b><span>the turn finished, or work went quiet</span></button>
+        <button type="button" class="chip" data-s="idle"><span aria-hidden="true" class="g c-idle">○</span><b>idle</b><span>sitting at the prompt</span></button>
+        <button type="button" class="chip" data-s="unseen"><span aria-hidden="true" class="g" style="color:var(--cyan)">•</span><b>unseen</b><span>finished or asked something while you were elsewhere</span></button>
       </div>
     </div>
   </section>
 
   <section id="control">
     <h2>Agents can run agents.</h2>
-    <p class="sub">A script, or an agent in another pane, can start agents, send them prompts, wait for them and read what they did. trix never answers a permission prompt for you.</p>
+    <p class="sub">A script, or an agent in another pane, can start agents, send them prompts, wait for them and read what they did. trix leaves permission prompts to you. <a href="#supported">Check what your agent can do automatically</a>.</p>
     <div class="persist">
-      <div class="code" aria-label="Agent control commands">
+      <div class="code" role="group" aria-label="Agent control commands">
 <div><span class="p">$ </span>trix spawn claude --name api --worktree \</div>
 <div>    --prompt "add rate limiting to /login"</div>
 <div><span class="o">api	~/code/web/.trix/worktrees/api</span></div>
@@ -643,8 +698,8 @@ footer .r { margin-left: auto; }
 <div><span class="p">$ </span>trix read api -n 80      <span class="cm"># its last 80 lines</span></div>
 <div><span class="p">$ </span>trix ls --json           <span class="cm"># state, activity, branch, diff…</span></div>
       </div>
-      <div class="crew" aria-label="The trix sidebar with a lead agent driving two workers">
-        <h4>AGENTS  3</h4>
+      <div class="crew" role="img" aria-label="The trix sidebar with a lead agent driving two workers">
+        <div class="agent-count" aria-hidden="true">AGENTS  3</div>
         <div class="ag sel">
           <div class="r1"><span class="n">1</span><span class="c-work" data-spin>⠹</span><span class="nm">lead</span><span class="t">4m02s</span></div>
           <div class="r2">Bash trix wait api auth -t 280</div>
@@ -681,26 +736,36 @@ footer .r { margin-left: auto; }
     </div>
   </section>
 
+  <!-- Shared with scripts/refresh-releases.py. Keys are trix pull request numbers. -->
+  <script type="application/json" id="release-summaries">
+  {
+    "161": "Keep your Review drafts when you resize the terminal. Hidden dialog actions stay disabled, and Ctrl+click lets you open or copy links in a pane.",
+    "159": "Find a worker by task at a glance. Mission pane names now start with the task.",
+    "157": "Give a team one goal with Missions. Review the plan before agents start work in separate Git worktrees.",
+    "156": "Keep typing while trix creates worktrees, cleans up projects, searches or resizes panes."
+  }
+  </script>
   <section id="new">
     <h2>What's new.</h2>
-    <p class="sub">The latest releases, read from GitHub. <a href="https://github.com/leofle/trix/releases">All releases ↗</a></p>
+    <p class="sub">Recent changes from GitHub. Select a version for technical release notes. <a href="https://github.com/leofle/trix/releases">All releases ↗</a></p>
     <div class="rels" id="rels">
       <div class="rel latest">
-        <div><a class="tag" href="https://github.com/leofle/trix/releases/tag/v1.7.17">v1.7.17</a><span class="when">Dec 6, 2026</span><span class="pill">latest</span></div>
+        <div><a class="tag" href="https://github.com/leofle/trix/releases/tag/v1.8.3">v1.8.3</a><span class="when">Dec 15, 2026</span><span class="pill">latest</span></div>
         <ul>
-          <li><a href="https://github.com/leofle/trix/pull/145">Verify installed agents are runnable and recover from half-finished mise installs <span class="pr">#145</span></a></li>
+          <li><a href="https://github.com/leofle/trix/pull/161">Keep your Review drafts when you resize the terminal. Hidden dialog actions stay disabled, and Ctrl+click lets you open or copy links in a pane. <span class="pr">#161</span></a></li>
         </ul>
       </div>
       <div class="rel">
-        <div><a class="tag" href="https://github.com/leofle/trix/releases/tag/v1.7.16">v1.7.16</a><span class="when">Dec 6, 2026</span></div>
+        <div><a class="tag" href="https://github.com/leofle/trix/releases/tag/v1.8.2">v1.8.2</a><span class="when">Dec 13, 2026</span></div>
         <ul>
-          <li><a href="https://github.com/leofle/trix/pull/144">Show Nerd Font agent kind pills in sidebar cards and pane titles <span class="pr">#144</span></a></li>
+          <li><a href="https://github.com/leofle/trix/pull/157">Give a team one goal with Missions. Review the plan before agents start work in separate Git worktrees. <span class="pr">#157</span></a></li>
+          <li><a href="https://github.com/leofle/trix/pull/159">Find a worker by task at a glance. Mission pane names now start with the task. <span class="pr">#159</span></a></li>
         </ul>
       </div>
       <div class="rel">
-        <div><a class="tag" href="https://github.com/leofle/trix/releases/tag/v1.7.15">v1.7.15</a><span class="when">Dec 6, 2026</span></div>
+        <div><a class="tag" href="https://github.com/leofle/trix/releases/tag/v1.8.1">v1.8.1</a><span class="when">Dec 13, 2026</span></div>
         <ul>
-          <li><a href="https://github.com/leofle/trix/pull/143">Move an agent that needs you to the top of the list, below the pinned ones <span class="pr">#143</span></a></li>
+          <li><a href="https://github.com/leofle/trix/pull/156">Keep typing while trix creates worktrees, cleans up projects, searches or resizes panes. <span class="pr">#156</span></a></li>
         </ul>
       </div>
     </div>
@@ -708,19 +773,59 @@ footer .r { margin-left: auto; }
 
   <section id="install">
     <h2>Get it running.</h2>
-    <p class="sub">Runs on Linux and macOS. <a href="https://github.com/leofle/trix#use">Other ways to install ↗</a></p>
-    <p class="relnote">Latest: <a href="https://github.com/leofle/trix/releases/latest" data-version-link><b data-version>v1.7.17</b></a> <span data-version-date>(Dec 6, 2026)</span>. <code>brew upgrade trix</code> gets it; on Arch, run the pacman line again.</p>
-    <div class="code">
-<div><span class="p">$ </span>brew install leofle/trix/trix</div>
-<div class="wrap"><span class="cm"># Arch-based distros only (Arch, Omarchy, EndeavourOS, Manjaro…), x86_64 / aarch64:</span></div>
-<div class="wrap"><span class="p">$ </span>curl -fLO https://github.com/leofle/trix/releases/latest/download/trix-$(uname -m).pkg.tar.zst &amp;&amp; sudo pacman -U ./trix-$(uname -m).pkg.tar.zst</div>
-<div> </div>
-<div><span class="p">$ </span>trix                      <span class="cm"># open the workspace, or attach to the running one</span></div>
-<div><span class="p">$ </span>trix claude codex shell   <span class="cm"># …and start these agents in the current folder</span></div>
-<div><span class="p">$ </span>trix ls                   <span class="cm"># agents and states, without attaching</span></div>
-    </div>
-    <p class="codex-note">On a Mac, set your terminal's Option key to send Alt, since every trix key is <code>alt+…</code>. <a href="https://github.com/leofle/trix#macos">How, per terminal ↗</a></p>
-    <p class="codex-note">Codex, Gemini, Antigravity and Amp need a one-time setup to show full detail. <a href="https://github.com/leofle/trix#codex">See the README ↗</a></p>
+    <p class="sub">Start with a terminal and a project folder. You’ll need Git for worktrees. Linux release binaries require glibc 2.35 or newer.</p>
+    <p class="relnote">Latest release · <a href="https://github.com/leofle/trix/releases/latest" data-version-link><b data-version>v1.8.3</b></a> <span data-version-date>(Dec 15, 2026)</span></p>
+    <ol class="steps">
+      <li>
+        <h3>Choose one install method</h3>
+        <div class="methods">
+          <div id="brew">
+            <h4>macOS or Linux · Homebrew</h4>
+            <p>With <a href="https://brew.sh/">Homebrew</a> available in your terminal, run this command.</p>
+            <div class="install"><span class="p" aria-hidden="true">$</span><code>brew install leofle/trix/trix</code></div>
+            <details><summary>Already installed?</summary>
+              <div class="install"><span class="p" aria-hidden="true">$</span><code>brew upgrade trix</code></div>
+            </details>
+          </div>
+          <div id="arch">
+            <h4>Arch Linux or Omarchy · pacman</h4>
+            <p>On x86_64 or aarch64, use curl to download the release package. If it succeeds, install or update it with administrator privileges.</p>
+            <div class="install"><span class="p" aria-hidden="true">$</span><code>curl -fLO https://github.com/leofle/trix/releases/latest/download/trix-$(uname -m).pkg.tar.zst</code></div>
+            <div class="install"><span class="p" aria-hidden="true">$</span><code>sudo pacman -U ./trix-$(uname -m).pkg.tar.zst</code></div>
+          </div>
+        </div>
+        <a href="https://github.com/leofle/trix#install">Other options · release binaries and source builds ↗</a>
+      </li>
+      <li>
+        <h3>Verify the installation</h3>
+        <div class="install"><span class="p" aria-hidden="true">$</span><code>trix --version</code></div>
+        <p>You should see <code>trix</code> followed by a version number. If the command isn’t found, open a new terminal and check that the install directory is on your PATH.</p>
+      </li>
+      <li>
+        <h3>Check your Alt key</h3>
+        <p>On macOS, make Option send Alt. In Terminal, open Settings → Profiles → Keyboard and enable “Use Option as Meta key”. <a href="https://github.com/leofle/trix#differences">Other Mac terminals ↗</a></p>
+        <p>On Linux, check that your terminal and desktop pass Alt shortcuts through to the app.</p>
+      </li>
+      <li>
+        <h3>Open your project</h3>
+        <p>Open a terminal in your project folder and run the command below. You’ll see the workspace or reconnect to one already running.</p>
+        <div class="install"><span class="p" aria-hidden="true">$</span><code>trix</code></div>
+      </li>
+      <li>
+        <h3>Start one agent</h3>
+        <p>Press <kbd>alt+n</kbd>, choose an agent and check the folder. With <strong>Worktree off</strong> (the default), edits land directly there. Turn it <strong>on</strong> in a Git repository for a separate folder and branch.</p>
+        <p>Starting an agent may install its CLI. <a href="#supported">Review setup, costs and permissions</a> before pressing <kbd>Enter</kbd> to launch. Sign in if asked, check the agent’s mode, then try “What does this project do?”</p>
+        <p>Watch the sidebar for <strong>needs you</strong> or <strong>done</strong>. Press <kbd>alt+a</kbd> to jump to a waiting agent or <kbd>alt+?</kbd> for help.</p>
+        <details><summary>Start multiple agents from the command line</summary>
+          <p>From your project folder, this starts Claude, Codex and a shell together. They share the same files. For separate worktrees, use <kbd>alt+n</kbd> instead.</p>
+          <div class="install"><span class="p" aria-hidden="true">$</span><code>trix claude codex shell</code></div>
+        </details>
+        <details><summary>Check status from another terminal</summary>
+          <div class="install"><span class="p" aria-hidden="true">$</span><code>trix ls</code></div>
+        </details>
+      </li>
+    </ol>
+    <p class="codex-note">If an agent install fails, read the error in its pane and press Enter to retry after fixing it. Codex, Gemini, Antigravity and Amp need <a href="https://github.com/leofle/trix#supported-agents">one-time setup for full status details ↗</a>. <a href="https://github.com/leofle/trix#troubleshooting">Troubleshooting ↗</a></p>
   </section>
 
   <section id="docs">
@@ -743,13 +848,15 @@ footer .r { margin-left: auto; }
     <p class="sub">Short answers. The <a href="https://github.com/leofle/trix">README</a> has the long ones.</p>
     <div class="faq">
       <div><h3>What is trix?</h3><p>trix is a free, open-source terminal workspace for AI coding agents. It runs Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot CLI, OpenCode and any other CLI agent side by side, and shows at a glance which one is working, which one needs you and which one has finished. It's written in Rust, MIT licensed, and runs on Linux and macOS.</p></div>
-      <div><h3>How do I run several Claude Code sessions at once?</h3><p>Run <code>trix claude</code> in your project, then press <code>alt+n</code> to start each new agent. Choose "Worktree" in the new-agent dialog to give an agent its own git worktree and branch, so agents working in parallel never overwrite each other's files. Press <code>alt+g</code> to see up to four of them side by side.</p></div>
+      <div><h3>How do I run several Claude Code sessions at once?</h3><p>Run trix in your project and press Alt+N for each Claude session. Enable Worktree for each agent to give it a separate Git folder and branch. With Worktree off, agents in the same folder edit the same files. Press <code>alt+g</code> to see up to four of them side by side.</p></div>
       <div><h3>How do I know when Claude Code or Codex is waiting for my input?</h3><p>Agents report their state to trix through hooks, so trix knows the moment one asks for permission or asks you a question. A red strip covers the title of the pane you're in, and you get a desktop notification and a terminal bell. Press <code>alt+a</code> to jump to the agent that has waited longest.</p></div>
-      <div><h3>How is trix different from tmux?</h3><p>tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also creates a git worktree for each parallel agent, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal. A longer comparison with Rex and claude-squad is on the <a href="compare/">compare page</a>.</p></div>
-      <div><h3>Does trix change my agent configs?</h3><p>No. Everything trix hands an agent, such as Claude Code's hooks, is passed to that one process and kept only until trix's server stops. trix also never answers a permission prompt for you.</p></div>
+      <div><h3>How is trix different from tmux?</h3><p>tmux and zellij are general terminal multiplexers that know nothing about agents. trix starts each agent itself and gets live state from it: what it's doing, when it needs you, when it's done, and for Claude and Codex, how full its context window is and what it has cost. It also offers optional Git worktrees, lets you review and merge an agent's diff, and brings each agent back into its conversation after a reboot. Like tmux, it keeps agents running when you close the terminal. A longer comparison with Rex and claude-squad is on the <a href="compare/">compare page</a>.</p></div>
+      <div><h3>Does trix change my agent configs?</h3><p>No. Everything trix hands an agent, such as Claude Code's hooks, is passed to that one process and kept only until trix's server stops. trix leaves permission prompts to you. The agent’s own mode determines which actions need a prompt.</p></div>
       <div><h3>Is trix free, and what does it run on?</h3><p>Yes, trix is free and open source under the MIT license. It runs on Linux and macOS, on x86_64 and ARM. There is no Windows build. Install it with <code>brew install leofle/trix/trix</code>, or with the <a href="#install">pacman package</a> on Arch Linux and Omarchy.</p></div>
     </div>
   </section>
+
+  </main>
 
   <footer>
     <img src="favicon.svg" alt="">
@@ -761,7 +868,8 @@ footer .r { margin-left: auto; }
 
 <script>
 (() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = false;
   const SPIN = ['⠋','⠙','⠹','⠸','⠼','⠴','⠦','⠧','⠇','⠏'];
   const BARS = '▁▂▃▄▅▆▇█';
   const $ = id => document.getElementById(id);
@@ -777,6 +885,7 @@ footer .r { margin-left: auto; }
 
   // eyes follow the pointer, a whole pixel at a time
   addEventListener('pointermove', e => {
+    if (motion.matches || paused) return;
     for (const m of [heroM, stateM]) {
       const r = m.getBoundingClientRect();
       const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height * .55);
@@ -784,13 +893,6 @@ footer .r { margin-left: auto; }
       m.querySelector('.look').style.transform = `translate(${Math.round(dx / d * k)}px, ${Math.round(dy / d * k)}px)`;
     }
   });
-
-  /* ---- copy buttons ---- */
-  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'copied ✓'; }
-    catch { b.textContent = 'select it'; }
-    setTimeout(() => b.textContent = 'copy', 1600);
-  }));
 
   /* ---- version and what's new, read from GitHub's releases ----
      The HTML already holds the latest release at the time of the last edit.
@@ -818,15 +920,26 @@ footer .r { margin-left: auto; }
     VERSION = latest.tag;
     document.querySelectorAll('[data-version]').forEach(e => e.textContent = latest.tag);
     document.querySelectorAll('[data-version-link]').forEach(e => e.href = latest.url);
+    queueMicrotask(render);
     document.querySelectorAll('[data-version-date]').forEach(e => e.textContent = `(${day(latest.at)})`);
 
     // GitHub's generated notes: "* Title by @user in https://github.com/…/pull/42".
     // Version bumps and test-only changes are left out.
     const NOISE = /^Version \d|\btests?\b|\bCI\b/i;
+    // Match the deploy script: ignore invalid maps and fall back per PR.
+    let summaries = {};
+    try {
+      const data = JSON.parse($('release-summaries')?.textContent || '{}');
+      if (data && typeof data === 'object' && !Array.isArray(data)) summaries = data;
+    } catch { /* GitHub titles remain available. */ }
     const changes = body => body.split(/^## New Contributors/m)[0].split('\n')
       .map(l => l.match(/^[*-] (?!@)(.+?)(?: by @[\w-]+)?(?: in (https:\/\/github\.com\/[\w.\/-]+\/pull\/(\d+)))?\s*$/))
       .filter(m => m && !NOISE.test(m[1]))
-      .map(m => ({ title: m[1], url: m[2], num: m[3] }));
+      .map(m => {
+        const summary = m[3] && summaries[m[3]];
+        const title = (typeof summary === 'string' && summary.trim()) || m[1];
+        return { title, url: m[2], num: m[3] };
+      });
     const shown = rels.map(r => ({ ...r, items: changes(r.body) })).filter(r => r.items.length).slice(0, 3);
     if (!shown.length) return;
     $('rels').innerHTML = shown.map(r => `
@@ -840,17 +953,21 @@ footer .r { margin-left: auto; }
 
   /* ---- states section ---- */
   const chips = [...document.querySelectorAll('.chip')];
-  let chipIdx = 0, chipHover = false;
-  const showChip = s => {
-    chips.forEach(c => c.classList.toggle('on', c.dataset.s === s));
-    stateM.dataset.state = s === 'unseen' ? 'done' : s;
-  };
-  chips.forEach(c => {
-    c.addEventListener('pointerenter', () => { chipHover = true; showChip(c.dataset.s); });
-    c.addEventListener('pointerleave', () => { chipHover = false; });
+  let selected = chips[0];
+  function select(chip) {
+    selected = chip;
+    chips.forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+    stateM.dataset.state = chip.dataset.s;
+  }
+  chips.forEach(chip => {
+    // Native buttons dispatch click for Enter, Space, touch and pointer activation.
+    chip.addEventListener('click', () => select(chip));
+    chip.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse') stateM.dataset.state = chip.dataset.s;
+    });
+    chip.addEventListener('pointerleave', () => { stateM.dataset.state = selected.dataset.s; });
   });
-  showChip('working');
-  setInterval(() => { if (!chipHover) showChip(chips[++chipIdx % chips.length].dataset.s); }, 2200);
+  select(selected);
 
   /* ---- terminal demo ---- */
   const fresh = () => [
@@ -868,7 +985,13 @@ footer .r { margin-left: auto; }
   };
   const go = n => { focus = A.indexOf(get(n)); A[focus].unseen = false; };
   const kf = $('keyflash');
-  const press = (key, fn) => { kf.textContent = key; kf.classList.add('on'); setTimeout(() => { kf.classList.remove('on'); fn(); }, 550); };
+  // Use the demo clock so a pause also freezes an in-progress key press.
+  let pendingKey;
+  const press = (key, fn) => {
+    kf.textContent = key;
+    kf.classList.add('on');
+    pendingKey = { at: clock + .55, fn };
+  };
 
   const script = [
     [3.0,  () => set('api', 'blocked', 'approve Bash rm -rf dist')],
@@ -883,7 +1006,7 @@ footer .r { margin-left: auto; }
 
   const glyph = st => ({
     working: `<span class="c-work">${SPIN[frame % 10]}</span>`,
-    blocked: `<span class="c-block" style="opacity:${(frame / 6 | 0) % 2 ? .45 : 1}">▲</span>`,
+    blocked: '<span class="c-block">▲</span>',
     done: '<span class="c-done">✓</span>',
     idle: '<span class="c-idle">○</span>',
   })[st];
@@ -958,6 +1081,11 @@ footer .r { margin-left: auto; }
   function tick() {
     frame++;
     const prev = clock; clock += .09;
+    if (pendingKey && clock >= pendingKey.at) {
+      pendingKey.fn();
+      pendingKey = null;
+      kf.classList.remove('on');
+    }
     for (const [at, fn] of script) if (prev < at && clock >= at) fn();
     if (frame % 11 === 0) {
       A.forEach(a => {
@@ -969,9 +1097,30 @@ footer .r { margin-left: auto; }
     spinEls.forEach(e => e.textContent = SPIN[frame % 10]);
     render();
   }
+  const pause = $('pause');
+  let interval;
+  function updateMotion() {
+    clearInterval(interval);
+    pause.hidden = motion.matches;
+    pause.textContent = paused ? 'Resume animation' : 'Pause animation';
+    document.body.classList.toggle('paused', paused);
+    if (motion.matches || paused) {
+      for (const m of [heroM, stateM]) m.querySelector('.look').style.transform = '';
+    } else {
+      interval = setInterval(tick, 90);
+    }
+  }
+  pause.addEventListener('click', () => {
+    paused = !paused;
+    updateMotion();
+  });
+  motion.addEventListener('change', updateMotion);
+  if (motion.matches) {
+    set('api', 'blocked', 'approve Bash rm -rf dist');
+    clock = 3;
+  }
   render();
-  if (!reduce) setInterval(tick, 90);
-  else { set('api', 'blocked', 'approve Bash rm -rf dist'); render(); }
+  updateMotion();
 })();
 </script>
 </body>

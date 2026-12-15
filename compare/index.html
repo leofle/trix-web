@@ -50,7 +50,7 @@
       "downloadUrl": "https://github.com/leofle/trix/releases/latest",
       "installUrl": "https://trixapp.ai/#install",
       "releaseNotes": "https://github.com/leofle/trix/releases",
-      "softwareVersion": "v1.7.17",
+      "softwareVersion": "v1.8.3",
       "author": { "@type": "Person", "name": "Lio Fleishman", "url": "https://github.com/leofle" },
       "softwareHelp": { "@type": "CreativeWork", "name": "trix README", "url": "https://github.com/leofle/trix#readme" },
       "sameAs": ["https://github.com/leofle/trix"]
@@ -81,7 +81,7 @@
         {
           "@type": "Question",
           "name": "How do I run Claude Code and Codex in parallel in the terminal?",
-          "acceptedAnswer": { "@type": "Answer", "text": "With trix, install it with brew install leofle/trix/trix, then run trix claude codex in a project folder. Press alt+n to start more agents. Choose Worktree in the new-agent dialog so each agent gets its own git worktree and branch, and they don't overwrite each other's files. Press alt+g to see up to four of them side by side, and alt+a to jump to the agent that has waited on you the longest. trix runs in the terminal you already use, on Linux and macOS." }
+          "acceptedAnswer": { "@type": "Answer", "text": "With trix, install it with brew install leofle/trix/trix, then run trix claude codex in a project folder. That command shares the folder. For separate Git folders and branches, run trix instead and turn on Worktree for each agent you start with Alt+N. Press alt+g to see up to four of them side by side, and alt+a to jump to the agent that has waited on you the longest. trix runs in the terminal you already use, on Linux and macOS." }
         },
         {
           "@type": "Question",
@@ -106,6 +106,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commands.css">
+<script defer src="../commands.js"></script>
 <style>
 :root {
   --bg: #0d0e15;
@@ -113,9 +115,9 @@
   --surface: #16161e;
   --surface-hi: #1f2233;
   --line: #262a3d;
-  --fg: #a9b1d6;
+  --fg: #c2cae7;
   --fg-hi: #e1e6ff;
-  --dim: #565f89;
+  --dim: #a5afd0;
   --muted: #414868;
   --accent: #7aa2f7;
   --mag: #bb9af7;
@@ -134,9 +136,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 16px/1.6 var(--mono);
+  font: 1rem/1.6 var(--mono);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-wrap: anywhere;
 }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -146,6 +148,16 @@ body::before {
     radial-gradient(rgba(169,177,214,.09) 1px, transparent 1px) 0 0 / 22px 22px;
 }
 a { color: inherit; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; }
+.skip-link { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px;
+  background: var(--surface); color: var(--fg-hi); transform: translateY(-150%); }
+.skip-link:focus { transform: none; }
+code { font-family: var(--mono); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .btn:hover { transform: none !important; }
+}
 .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
 @media (max-width: 600px) { .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
 
@@ -159,26 +171,22 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
   transform: translateX(-50%); border-radius: 50%; background: var(--done);
   box-shadow: 0 0 10px var(--done);
 }
-.navlinks { display: flex; gap: 22px; font-size: 14px; }
+.navlinks { display: flex; gap: 22px; font-size: 1rem; }
 .navlinks a { text-decoration: none; color: var(--dim); transition: color .15s; }
 .navlinks a:hover, .navlinks a[aria-current="page"] { color: var(--fg-hi); }
-@media (max-width: 760px) { .navlinks a:not(.gh) { display: none; } }
+@media (max-width: 960px) {
+  nav { flex-wrap: wrap; row-gap: 18px; }
+  .navlinks { width: 100%; flex-wrap: wrap; gap: 8px 18px; }
+}
 
 .hero { padding: 48px 0 8px; }
 h1 { font: 700 clamp(36px, 5.5vw, 60px)/1.05 var(--display); color: var(--fg-hi); letter-spacing: -.035em; margin: 0 0 20px; max-width: 16em; }
 .lede { font-size: 16.5px; max-width: 42em; color: var(--fg); margin: 0 0 24px; }
-.note { font-size: 13.5px; color: var(--dim); max-width: 46em; margin: 0; }
+.note { font-size: .9375rem; color: var(--dim); max-width: 46em; margin: 0; }
 .note a, .prose a, .sources a, .more { color: var(--accent); text-decoration: none; }
 .note a:hover, .prose a:hover, .sources a:hover, .more:hover { text-decoration: underline; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 28px 0 0; }
-.install {
-  display: inline-flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  font-size: 14.5px; color: var(--fg-hi); max-width: 100%;
-}
-.install .p { color: var(--done); }
-.install code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.btn { text-decoration: none; font-size: 14.5px; padding: 12px 18px; border-radius: 12px; color: var(--bg);
+.btn { text-decoration: none; font-size: 1rem; padding: 12px 18px; border-radius: 12px; color: var(--bg);
   background: linear-gradient(135deg, var(--mag), var(--accent) 60%, var(--cyan)); font-weight: 700;
   box-shadow: 0 8px 30px -8px rgba(122,162,247,.6); transition: transform .15s; }
 .btn:hover { transform: translateY(-2px); }
@@ -195,20 +203,16 @@ h3 { font: 700 22px/1.25 var(--display); color: var(--fg-hi); margin: 36px 0 10p
 .prose code, .sub code, .faq code, td code { color: var(--cyan); font-size: .95em; }
 
 .scroll { overflow-x: auto; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 16px; background: rgba(22,22,30,.75); }
-table.compare { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.5; min-width: 760px; }
+table.compare { width: 100%; border-collapse: collapse; font-size: .9375rem; line-height: 1.5; min-width: 760px; }
 table.compare th, table.compare td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 table.compare thead th { font: 700 16px/1.25 var(--display); color: var(--fg-hi); background: rgba(15,16,24,.95); position: sticky; top: 0; }
-table.compare tbody th { font-weight: 500; color: var(--dim); width: 11.5em; font-size: 13px; }
+table.compare tbody th { font-weight: 500; color: var(--dim); width: 11.5em; font-size: .9375rem; }
 table.compare tbody tr:last-child th, table.compare tbody tr:last-child td { border-bottom: none; }
 table.compare a { color: var(--accent); text-decoration: none; }
 table.compare a:hover { text-decoration: underline; }
 
-.code { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; font-size: 14.5px; overflow-x: auto; margin: 0 0 16px; }
-.code div { white-space: pre; }
-.code .p { color: var(--done); user-select: none; }
-.code .cm { color: var(--dim); }
-
-.codex-note { margin-top: 16px; font-size: 13.5px; color: var(--dim); }
+.commands { display: grid; gap: 10px; margin-bottom: 18px; justify-items: start; }
+.codex-note { margin-top: 16px; font-size: .9375rem; color: var(--dim); }
 .codex-note a { color: var(--accent); text-decoration: none; }
 .codex-note a:hover { text-decoration: underline; }
 .codex-note code { color: var(--cyan); }
@@ -217,13 +221,13 @@ table.compare a:hover { text-decoration: underline; }
 @media (max-width: 760px) { .faq { grid-template-columns: 1fr; } }
 .faq > div { background: rgba(22,22,30,.75); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
 .faq h3 { font: 700 17px/1.3 var(--display); color: var(--fg-hi); margin: 0 0 8px; }
-.faq p { margin: 0; font-size: 14px; }
+.faq p { margin: 0; font-size: 1rem; }
 
-.sources { margin: 0; padding: 0; list-style: none; font-size: 14px; max-width: 46em; }
+.sources { margin: 0; padding: 0; list-style: none; font-size: 1rem; max-width: 46em; }
 .sources li { padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .sources li:last-child { border-bottom: none; }
 
-footer { margin-top: 110px; padding: 30px 0 40px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+footer { margin-top: 110px; padding: 30px 0 40px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: .9375rem; color: var(--dim); }
 footer img { width: 32px; }
 footer a { text-decoration: none; color: var(--dim); }
 footer a:hover { color: var(--fg-hi); }
@@ -232,8 +236,9 @@ footer .r { margin-left: auto; }
 </head>
 <body>
 <div class="wrap">
+  <a class="skip-link" href="#main">Skip to main content</a>
   <nav>
-    <a class="brand" href="/"><img src="/favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
+    <a class="brand" aria-label="trix home" href="/"><img src="/favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
     <div class="navlinks">
       <a href="/#features">features</a>
       <a href="/#supported">agents</a>
@@ -245,27 +250,29 @@ footer .r { margin-left: auto; }
     </div>
   </nav>
 
+  <main id="main" tabindex="-1">
   <header class="hero">
     <h1>trix vs tmux, Rex and claude-squad</h1>
     <p class="lede">A guide to running Claude Code, Codex and other CLI agents side by side in the terminal, and how <a href="/">trix</a> compares with <a href="https://github.com/tmux/tmux/wiki">tmux</a>, <a href="https://www.superlogical.com/rex">Rex</a> and <a href="https://github.com/smtg-ai/claude-squad">claude-squad</a>.</p>
     <p class="note">This is not a benchmark, and it does not rank the tools. Facts about trix come from its <a href="https://github.com/leofle/trix#readme">README</a>. Facts about the others come from their public docs, linked in <a href="#sources">Sources</a>.</p>
     <div class="cta">
-      <div class="install"><span class="p">$</span><code>brew install leofle/trix/trix</code></div>
+      <div class="install"><span class="p" aria-hidden="true">$</span><code>brew install leofle/trix/trix</code></div>
       <a class="btn" href="/#install">get trix →</a>
     </div>
   </header>
 
   <section id="parallel">
     <h2>Run Claude Code and Codex in parallel</h2>
-    <p class="sub">You can start both in one command, in the terminal you already use, on Linux or macOS.</p>
-    <div class="code">
-<div><span class="p">$ </span>brew install leofle/trix/trix</div>
-<div><span class="p">$ </span>trix claude codex          <span class="cm"># start both in the current folder</span></div>
-<div><span class="p">$ </span>trix                      <span class="cm"># or attach to a workspace that's already running</span></div>
+    <p class="sub">On macOS or Linux, install with Homebrew, then run the second command in your project folder. It starts both agents in the same folder. <a href="/#supported">Check setup, costs and permissions before launch</a>.</p>
+    <div class="commands">
+      <div class="install"><span class="p" aria-hidden="true">$</span><code>brew install leofle/trix/trix</code></div>
+      <div class="install"><span class="p" aria-hidden="true">$</span><code>trix claude codex</code></div>
     </div>
     <div class="prose">
-      <p>Press <code>alt+n</code> to start another agent. Choose Worktree in the new-agent dialog to give that agent its own git worktree and branch, so agents working in parallel don't overwrite each other's files. Press <code>alt+g</code> to see up to four of them side by side, and <code>alt+a</code> to jump to the agent that has waited on you the longest.</p>
-      <p>trix starts each agent itself. It works with Claude Code, Codex, Grok, OpenCode, Cursor, GitHub Copilot CLI, Muse Code, Gemini CLI, Antigravity CLI, Amp, shells, or any other CLI agent. A missing agent can be installed in its own pane the first time you start it. On a Mac, set your terminal's Option key to send Alt, because every trix key is <code>alt+…</code>.</p>
+      <p>The two agents share files and can overwrite each other’s changes. For separate folders and branches, run <code>trix</code> instead and enable Worktree for each agent you start with <code>alt+n</code>. Merge their changes later. Press <code>alt+g</code> to see up to four of them side by side, and <code>alt+a</code> to jump to the agent that has waited on you the longest.</p>
+      <p>Use this command to open or reconnect to a workspace without starting both agents.</p>
+      <p class="install"><span class="p" aria-hidden="true">$</span><code>trix</code></p>
+      <p>trix starts each agent itself. It works with Claude Code, Codex, Grok, OpenCode, Cursor, GitHub Copilot CLI, Muse Code, Gemini CLI, Antigravity CLI, Amp, shells, or any other CLI agent. Starting a missing supported agent can install its CLI automatically. On a Mac, set your terminal's Option key to send Alt, because every trix key is <code>alt+…</code>.</p>
     </div>
     <p class="codex-note">Arch or Omarchy? Use the <a href="/#install">pacman package</a>. Other ways to install, and the full key list, are in the <a href="https://github.com/leofle/trix#install">README</a>.</p>
   </section>
@@ -273,7 +280,7 @@ footer .r { margin-left: auto; }
   <section id="compare">
     <h2>How they differ</h2>
     <p class="sub">These tools overlap if you want several agents at once, but they are not the same kind of program. The table is a summary; the sections below add the detail and the sources.</p>
-    <div class="scroll">
+    <div class="scroll" role="region" aria-label="Feature comparison" tabindex="0">
       <table class="compare">
         <thead>
           <tr>
@@ -315,7 +322,7 @@ footer .r { margin-left: auto; }
           </tr>
           <tr>
             <th scope="row">Parallel agents and files</th>
-            <td>Optional git worktree and branch per agent, from the new-agent dialog or <code>trix spawn --worktree</code>, so parallel agents don't overwrite each other.</td>
+            <td>Optional git worktree and branch per agent, from the new-agent dialog or <code>trix spawn --worktree</code>, to keep edits separate. Otherwise agents in the same folder share files.</td>
             <td>Not built in. You can create worktrees yourself and start an agent in each pane.</td>
             <td>Not described as a built-in worktree feature in the Rex docs cited below.</td>
             <td>Each task gets its own isolated git worktree and branch. Each agent also runs in a detached tmux session.</td>
@@ -329,7 +336,7 @@ footer .r { margin-left: auto; }
           </tr>
           <tr>
             <th scope="row">Permission prompts</th>
-            <td>Never answers a permission prompt for you.</td>
+            <td>Leaves prompts to you. An agent’s Auto mode may allow edits or commands without prompting.</td>
             <td>Not applicable; it does not manage agent prompts.</td>
             <td>Not stated in the docs cited below as auto-answering permission prompts.</td>
             <td>An experimental <code>--autoyes</code> flag automatically accepts prompts for Claude Code and Aider.</td>
@@ -390,7 +397,7 @@ footer .r { margin-left: auto; }
     <div class="faq">
       <div>
         <h3>How do I run Claude Code and Codex in parallel in the terminal?</h3>
-        <p>Install trix with <code>brew install leofle/trix/trix</code>, then run <code>trix claude codex</code> in a project folder. Press <code>alt+n</code> for more agents, choose Worktree so they don't overwrite each other, <code>alt+g</code> to see up to four side by side, and <code>alt+a</code> to jump to the one that needs you. trix runs in the terminal you already use, on Linux and macOS.</p>
+        <p>Install trix with <code>brew install leofle/trix/trix</code>, then run <code>trix claude codex</code> in a project folder. That command shares the folder. For separate Git folders and branches, run <code>trix</code> instead, enable Worktree for each agent you start with <code>alt+n</code>, <code>alt+g</code> to see up to four side by side, and <code>alt+a</code> to jump to the one that needs you. trix runs in the terminal you already use, on Linux and macOS.</p>
       </div>
       <div>
         <h3>Should I use tmux, Rex, claude-squad or trix?</h3>
@@ -420,6 +427,8 @@ footer .r { margin-left: auto; }
       <li><a href="https://github.com/smtg-ai/claude-squad">claude-squad README</a> and <a href="https://smtg-ai.github.io/claude-squad/">its site</a> — agents, git worktrees, tmux and <code>gh</code> prerequisites, <code>--autoyes</code>, AGPL-3.0.</li>
     </ul>
   </section>
+
+  </main>
 
   <footer>
     <img src="/favicon.svg" alt="">

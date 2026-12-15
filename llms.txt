@@ -6,7 +6,7 @@ Generic terminal multiplexers such as tmux and zellij know nothing about agents.
 
 - When an agent needs you (a permission request or a question), a red strip covers the pane you're in, and you get a desktop notification and a bell. `alt+a` jumps to the agent that has waited longest.
 - `alt+g` shows up to four agents side by side, updating live.
-- Each agent can work in its own git worktree on its own branch, so parallel agents never overwrite each other's files.
+- Worktree is off by default. Agents in the same folder share files. Enable Worktree for each agent in Alt+N to keep edits on separate Git branches in separate folders, then review and merge.
 - `alt+v` reviews an agent's diff; from there you can send notes back to it, commit, push, open a pull request and merge.
 - For Claude and Codex, each pane shows how full the context window is and what the agent has cost.
 - Agents run in a background server: close the terminal and they keep working. After a crash or reboot, each one resumes its conversation.
