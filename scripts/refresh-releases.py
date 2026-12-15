@@ -137,6 +137,12 @@ def changes(body):
 
 
 def render(rels, summaries):
+    # Keep this fallback in sync with the browser. One bad override should
+    # not hide the corresponding GitHub title or discard other valid entries.
+    summaries = {
+        key: value.strip() for key, value in summaries.items()
+        if isinstance(value, str) and value.strip()
+    } if isinstance(summaries, dict) else {}
     latest = rels[0]["tag_name"]
     shown = [(r, c) for r in rels if (c := changes(r["body"]))][:3]
     blocks = []
@@ -166,11 +172,19 @@ def write_if_changed(path: Path, text: str) -> bool:
     return True
 
 
+def reject_non_json_number(value):
+    # Python accepts NaN and infinities by default, unlike JSON.parse.
+    raise ValueError(f"invalid JSON number: {value}")
+
+
 def refresh_index(page: Path, rels) -> bool:
     latest = rels[0]
     src = page.read_text(encoding="utf-8")
     match = re.search(r'<script type="application/json" id="release-summaries">(.*?)</script>', src, re.S)
-    summaries = json.loads(match[1]) if match else {}
+    try:
+        summaries = json.loads(match[1], parse_constant=reject_non_json_number) if match else {}
+    except ValueError:
+        summaries = {}
     new, n = re.subn(
         r'(<div class="rels" id="rels">\n).*?(\n    </div>\n  </section>)',
         lambda m: m[1] + render(rels, summaries) + m[2],
@@ -245,9 +259,24 @@ def llms_full_from_readme(md: str) -> str:
     return LLMS_FULL_HEADER + body
 
 
+def isolation_bullet(text: str) -> str:
+    """Compare the whole reviewed bullet, ignoring Markdown line wrapping."""
+    bullets = re.findall(
+        r"^- \*\*Isolation built in\.\*\*.*?(?=\n(?:[-*] |[ \t]*\n|#)|\Z)",
+        text, re.M | re.S,
+    )
+    if len(bullets) != 1:
+        raise RuntimeError("expected one worktree isolation bullet in llms-full.txt")
+    return " ".join(bullets[0].split())
+
+
 def refresh_llms_full() -> bool:
     dest = ROOT / "llms-full.txt"
     text = llms_full_from_readme(fetch_readme())
+    # Never infer that new wording is safe just because a phrase didn't match.
+    # The checked-in fallback is the reviewed reference for this one bullet.
+    if isolation_bullet(text) != isolation_bullet(dest.read_text(encoding="utf-8")):
+        raise RuntimeError("worktree isolation guidance changed; review it before refreshing llms-full.txt")
     if write_if_changed(dest, text):
         print(f"{dest} regenerated from the trix README ({len(text)} bytes)")
         return True

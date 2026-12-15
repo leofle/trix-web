@@ -149,6 +149,9 @@ body::before {
 }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; }
+.skip-link { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px;
+  background: var(--surface); color: var(--fg-hi); transform: translateY(-150%); }
+.skip-link:focus { transform: none; }
 code { font-family: var(--mono); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -233,8 +236,9 @@ footer .r { margin-left: auto; }
 </head>
 <body>
 <div class="wrap">
+  <a class="skip-link" href="#main">Skip to main content</a>
   <nav>
-    <a class="brand" href="/"><img src="/favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
+    <a class="brand" aria-label="trix home" href="/"><img src="/favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
     <div class="navlinks">
       <a href="/#features">features</a>
       <a href="/#supported">agents</a>
@@ -246,6 +250,7 @@ footer .r { margin-left: auto; }
     </div>
   </nav>
 
+  <main id="main" tabindex="-1">
   <header class="hero">
     <h1>trix vs tmux, Rex and claude-squad</h1>
     <p class="lede">A guide to running Claude Code, Codex and other CLI agents side by side in the terminal, and how <a href="/">trix</a> compares with <a href="https://github.com/tmux/tmux/wiki">tmux</a>, <a href="https://www.superlogical.com/rex">Rex</a> and <a href="https://github.com/smtg-ai/claude-squad">claude-squad</a>.</p>
@@ -422,6 +427,8 @@ footer .r { margin-left: auto; }
       <li><a href="https://github.com/smtg-ai/claude-squad">claude-squad README</a> and <a href="https://smtg-ai.github.io/claude-squad/">its site</a> — agents, git worktrees, tmux and <code>gh</code> prerequisites, <code>--autoyes</code>, AGPL-3.0.</li>
     </ul>
   </section>
+
+  </main>
 
   <footer>
     <img src="/favicon.svg" alt="">

@@ -1,6 +1,8 @@
 """Offline regressions for the generated docs and the homepage demo."""
 
 import html
+import json
+import re
 import os
 from pathlib import Path
 import runpy
@@ -61,6 +63,25 @@ class WorktreeDocs(unittest.TestCase):
                             update()
                     self.assertEqual(fallback.read_text(encoding="utf-8"), "previous copy")
 
+    def test_refresh_requires_the_reviewed_isolation_bullet(self):
+        update = refresh["refresh_llms_full"]
+        reviewed = "- **Isolation built in.** Worktree is optional. Agents can share a folder."
+        with tempfile.TemporaryDirectory() as tmp:
+            fallback = Path(tmp) / "llms-full.txt"
+            fallback.write_text(reviewed, encoding="utf-8")
+            for incoming in ("- **Isolation built in.** Every launch is isolated automatically.",
+                             reviewed + " Concurrent edits cannot conflict.", reviewed + "\n" + reviewed,
+                             "- **Renamed feature.** Every launch gets a worktree."):
+                with self.subTest(incoming=incoming):
+                    with patch.dict(update.__globals__, ROOT=Path(tmp), fetch_readme=lambda: incoming):
+                        with self.assertRaisesRegex(RuntimeError, "worktree"):
+                            update()
+                    self.assertEqual(fallback.read_text(encoding="utf-8"), reviewed)
+            wrapped = reviewed.replace(" Agents", "\n  Agents") + "\n- **Other change.** New text."
+            with patch.dict(update.__globals__, ROOT=Path(tmp), fetch_readme=lambda: wrapped):
+                self.assertTrue(update())
+            self.assertIn("New text.", fallback.read_text(encoding="utf-8"))
+
     def test_fallback_matches_the_short_summary(self):
         for name in ("llms.txt", "llms-full.txt"):
             with self.subTest(name=name):
@@ -77,24 +98,121 @@ def find_chrome():
             return binary
 
 
-class DemoLayout(unittest.TestCase):
-    def test_notices_and_terminal_rows_fit(self):
+RELEASE = {
+    "tag_name": "v9.0.0", "published_at": "2026-12-15T00:00:00Z",
+    "html_url": "https://github.com/leofle/trix/releases/tag/v9.0.0",
+    "body": "\n".join(f"* Original {i} by @user in https://github.com/leofle/trix/pull/{i}"
+                      for i in range(1, 6)),
+}
+SUMMARY_CASES = [
+    ("{broken", "Original 5"), ("", "Original 5"), ("null", "Original 5"),
+    ("[]", "Original 5"), ('{"1": NaN, "5": "Invalid map"}', "Original 5"),
+    ('{"1":"","2":"  ","3":42,"4":{},"5":"  Good & <safe>  "}', "Good &amp; &lt;safe&gt;"),
+]
+
+
+def release_page(payload):
+    return re.sub(r'(<script type="application/json" id="release-summaries">).*?(</script>)',
+                  lambda m: m[1] + payload + m[2], (ROOT / "index.html").read_text(encoding="utf-8"),
+                  flags=re.S)
+
+
+class Releases(unittest.TestCase):
+    def test_bad_summary_maps_and_values_fall_back_per_title(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "index.html"
+            for payload, expected in SUMMARY_CASES:
+                with self.subTest(payload=payload):
+                    page.write_text(release_page(payload), encoding="utf-8")
+                    refresh["refresh_index"](page, [RELEASE])
+                    notes = page.read_text(encoding="utf-8").split('id="rels">')[1].split("</section>")[0]
+                    for i in range(1, 5):
+                        self.assertIn(f"Original {i} <span", notes)
+                    self.assertIn(f"{expected} <span", notes)
+
+
+class Browser(unittest.TestCase):
+    def render(self, markup, reduced=True):
         chrome = find_chrome()
         if not chrome:
             self.skipTest("Set CHROME_BIN to an existing Chromium or Chrome executable")
-        # Iframes allow true narrow layouts even when Chrome limits window size.
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            page = (ROOT / "index.html").read_text(encoding="utf-8")
             for asset in ("commands.css", "commands.js"):
                 shutil.copyfile(ROOT / asset, folder / asset)
-            page = page.replace("<head>", """<head>
+            runner = folder / "check.html"
+            runner.write_text(markup, encoding="utf-8")
+            return subprocess.run([
+                chrome, "--headless", "--no-first-run", "--disable-background-networking",
+                *(["--force-prefers-reduced-motion"] if reduced else []),
+                "--dump-dom", "--virtual-time-budget=2000",
+                f"--user-data-dir={folder / 'profile'}", runner.as_uri(),
+            ], capture_output=True, text=True, timeout=30, check=True).stdout
+
+    def page(self, name="index.html"):
+        return (ROOT / name).read_text(encoding="utf-8").replace("<head>", """<head>
 <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; style-src 'self' 'unsafe-inline'">""")
 
-            widths = [320, 375, 760, 761, 768, 800, 840, 850, 851, 901, 960, 961, 1280]
-            runner = folder / "check.html"
-            runner.write_text(f"""<!doctype html><body>
-<template id="source">{html.escape(page)}</template>
+    def test_landmarks_and_skip_destination(self):
+        for name in ("index.html", "compare/index.html"):
+            with self.subTest(name=name):
+                result = self.render(self.page(name).replace("</body>", """
+<script>
+const skip = document.querySelector('a');
+const main = document.querySelector('main');
+if (skip.hash === '#main' && main.id === 'main' && main.querySelector('h1') &&
+    document.querySelectorAll('main').length === 1 &&
+    document.querySelector('.brand').ariaLabel === 'trix home' &&
+    !document.querySelector('[role=img] h4, #loader, [inert]')) {
+  skip.click();
+  if (document.activeElement === main) document.body.dataset.navigation = 'ok';
+}
+</script></body>"""))
+                self.assertIn('data-navigation="ok"', result)
+
+    def test_loader_and_intentional_selection(self):
+        result = self.render(self.page().replace("</body>", """
+<script>
+const skip = document.querySelector('.skip-link');
+skip.focus();
+if (document.querySelector('#loader') && document.activeElement !== skip)
+  document.body.dataset.blocked = 'ok';
+window.dispatchEvent(new KeyboardEvent('keydown', {key:'Tab'}));
+skip.focus();
+if (!document.querySelector('#loader') && document.activeElement === skip)
+  document.body.dataset.ready = 'ok';
+const chips = [...document.querySelectorAll('.chip')];
+const pressed = () => chips.filter(c => c.getAttribute('aria-pressed') === 'true');
+const mascot = document.querySelector('#state-mascot');
+chips[1].focus();
+if (document.activeElement !== chips[1] || pressed()[0] !== chips[0]) throw Error('focus selected');
+chips[1].click();
+chips[2].focus();
+chips[2].dispatchEvent(new PointerEvent('pointerenter', {pointerType:'mouse'}));
+if (mascot.dataset.state !== 'done' || pressed()[0] !== chips[1]) throw Error('hover selected');
+chips[2].dispatchEvent(new PointerEvent('pointerleave'));
+if (mascot.dataset.state === 'blocked' && pressed().length === 1)
+  document.body.dataset.selection = 'ok';
+</script></body>"""), reduced=False)
+        for key in ("blocked", "ready", "selection"):
+            self.assertIn(f'data-{key}="ok"', result.split('<body', 1)[1].split('>', 1)[0])
+
+    def test_browser_summary_fallback(self):
+        for payload, expected in SUMMARY_CASES:
+            with self.subTest(payload=payload):
+                page = release_page(payload).replace("<head>", """<head>
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; style-src 'self' 'unsafe-inline'">
+<script>window.fetch = async () => ({ok:true, json:async () => [%s]});</script>""" % json.dumps(RELEASE))
+                notes = self.render(page).split('id="rels">')[1].split("</section>")[0]
+                for i in range(1, 5):
+                    self.assertIn(f"Original {i} <span", notes)
+                self.assertIn(f"{expected} <span", notes)
+
+    def test_notices_and_terminal_rows_fit(self):
+        # Iframes allow true narrow layouts even when Chrome limits window size.
+        widths = [320, 375, 760, 761, 768, 800, 840, 850, 851, 901, 960, 961, 1280]
+        result = self.render(f"""<!doctype html><body>
+<template id="source">{html.escape(self.page())}</template>
 <script>
 const widths = {widths};
 """ + """
@@ -142,15 +260,10 @@ for (const width of widths) {
   };
   document.body.append(frame);
 }
-</script>""", encoding="utf-8")
-            result = subprocess.run([
-                chrome, "--headless", "--no-first-run", "--disable-background-networking",
-                "--force-prefers-reduced-motion", "--dump-dom", "--virtual-time-budget=2000",
-                f"--user-data-dir={folder / 'profile'}", runner.as_uri(),
-            ], capture_output=True, text=True, timeout=30, check=True)
-            for width in widths:
-                with self.subTest(width=width):
-                    self.assertIn(f'data-passed="{width}"', result.stdout.split('</template>')[-1])
+</script>""")
+        for width in widths:
+            with self.subTest(width=width):
+                self.assertIn(f'data-passed="{width}"', result.split('</template>')[-1])
 
 
 if __name__ == "__main__":

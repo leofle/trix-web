@@ -152,6 +152,9 @@ body::before {
 }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; }
+.skip-link { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px;
+  background: var(--surface); color: var(--fg-hi); transform: translateY(-150%); }
+.skip-link:focus { transform: none; }
 code { font-family: var(--mono); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -272,7 +275,7 @@ h1 .needs::after { content: ""; position: absolute; left: 0; right: 0; bottom: .
 .topbar .k { margin-left: auto; color: var(--dim); }
 .tbody { display: grid; grid-template-columns: 310px 1fr; min-height: 27em; }
 .side { padding: 10px 0; border-right: 1px solid #222436; }
-.side h4 { margin: 0 0 6px; padding: 0 16px; font: 700 .8125rem var(--mono); letter-spacing: .14em; color: var(--dim); }
+.agent-count { margin: 0 0 6px; padding: 0 16px; font: 700 .8125rem var(--mono); letter-spacing: .14em; color: var(--dim); }
 .ag { padding: 6px 16px 7px 13px; border-left: 3px solid transparent; transition: background .25s; white-space: nowrap; }
 .ag.sel { background: #24283b; border-left-color: var(--accent); }
 .ag.blk { background: rgba(247,118,142,.09); }
@@ -411,7 +414,6 @@ kbd { font: 700 .9375rem var(--mono); color: var(--fg-hi); background: var(--sur
 .k-claude { color: #ff9e64; } .k-codex { color: var(--cyan); }
 .k-grok { color: #c0caf5; } .k-opencode { color: var(--accent); } .k-cursor { color: #9cb4fb; }
 .crew { background: #1a1b26; border: 1px solid var(--line); border-radius: 14px; padding: 12px 0 16px; font-size: .9375rem; line-height: 1.55; position: relative; min-width: 0; }
-.crew h4 { margin: 0 0 6px; padding: 0 16px; font: 700 .8125rem var(--mono); letter-spacing: .14em; color: var(--dim); }
 .crew .by { color: var(--dim); }
 .toast { margin: 12px 16px 0; padding: 6px 12px; border-radius: 6px; background: var(--surface-hi); border-left: 3px solid var(--accent); color: #c0caf5; overflow-wrap: anywhere; }
 .relnote { margin: -20px 0 24px; font-size: 1rem; color: var(--dim); }
@@ -522,21 +524,6 @@ footer .r { margin-left: auto; }
   </g>
 </svg>
 </div>
-<script>
-  // Hide the loader once the page has loaded, but keep it up for at least one
-  // trip of the light (.8s) so it doesn't just flicker. Never longer than 5s.
-  (() => {
-    const el = document.getElementById('loader');
-    let done = false;
-    const hide = () => {
-      if (done) return; done = true;
-      setTimeout(() => { el.classList.add('gone'); setTimeout(() => el.remove(), 400); },
-                 Math.max(0, 800 - performance.now()));
-    };
-    if (document.readyState === 'complete') hide(); else addEventListener('load', hide);
-    setTimeout(hide, 5000);
-  })();
-</script>
 
 <!-- The mascot. Cloned wherever a [data-mascot] placeholder sits. -->
 <template id="mascot-tpl">
@@ -561,8 +548,40 @@ footer .r { margin-left: auto; }
 </template>
 
 <div class="wrap">
+  <script>
+    // Keep the page out of the tab order until the overlay has finished fading.
+    // Tab dismisses it immediately so the first keystroke reaches the skip link.
+    (() => {
+      const page = document.currentScript.parentElement;
+      const loader = document.getElementById('loader');
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (motion.matches) { loader.remove(); return; }
+      page.inert = true;
+      function finish() {
+        loader.remove();
+        page.inert = false;
+        removeEventListener('keydown', onKey);
+        motion.removeEventListener('change', finish);
+        clearTimeout(timer);
+      }
+      function onKey(event) { if (event.key === 'Tab') finish(); }
+      function fade() {
+        loader.classList.add('gone');
+        timer = setTimeout(finish, 400);
+      }
+      let timer = setTimeout(fade, 5000);
+      addEventListener('keydown', onKey);
+      motion.addEventListener('change', finish);
+      addEventListener('load', () => {
+        if (!loader.isConnected || loader.classList.contains('gone')) return;
+        clearTimeout(timer);
+        timer = setTimeout(fade, Math.max(0, 800 - performance.now()));
+      }, { once: true });
+    })();
+  </script>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <nav>
-    <a class="brand" href="#"><img src="favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
+    <a class="brand" aria-label="trix home" href="#"><img src="favicon.svg" alt=""><span class="word">tr<span class="i">ı</span>x</span></a>
     <a class="ver" href="https://github.com/leofle/trix/releases/latest" data-version-link><span data-version>v1.8.3</span></a>
     <div class="navlinks">
       <a href="#features">features</a>
@@ -575,6 +594,7 @@ footer .r { margin-left: auto; }
     </div>
   </nav>
 
+  <main id="main" tabindex="-1">
   <header class="hero">
     <div>
       <a class="eyebrow" href="#new"><b>⠹</b> a workspace where coding agents live <span class="evr">· <span data-version>v1.8.3</span> is out →</span></a>
@@ -597,7 +617,7 @@ footer .r { margin-left: auto; }
     <div class="chrome"><i></i><i></i><i></i><span>trix — ~/code</span></div>
     <div class="topbar" id="topbar"></div>
     <div class="tbody">
-      <div class="side"><h4 id="agcount">AGENTS 4</h4><div id="agents"></div></div>
+      <div class="side"><div class="agent-count" aria-hidden="true">AGENTS 4</div><div id="agents"></div></div>
       <div class="pane">
         <div class="pane-heading">
           <div class="ptitle" id="ptitle"></div>
@@ -650,10 +670,10 @@ footer .r { margin-left: auto; }
 
   <section id="states">
     <h2>Five states, one glance.</h2>
-    <p class="sub">Tap a state, hover over it or use Tab to preview it on the mascot’s antenna.</p>
+    <p class="sub">Hover to preview a state on the antenna. Click, tap or press Enter or Space to select it.</p>
     <div class="states">
       <div data-mascot id="state-mascot"></div>
-      <div class="chips" role="group" aria-label="Preview an agent state">
+      <div class="chips" role="group" aria-label="Select an agent state">
         <button type="button" class="chip" data-s="working"><span aria-hidden="true" class="g c-work" data-spin>⠹</span><b>working</b><span>prompt submitted, tools running, or sustained output</span></button>
         <button type="button" class="chip" data-s="blocked"><span aria-hidden="true" class="g c-block">▲</span><b>needs you</b><span>permission request, a question, or an approval prompt on screen</span></button>
         <button type="button" class="chip" data-s="done"><span aria-hidden="true" class="g c-done">✓</span><b>done</b><span>the turn finished, or work went quiet</span></button>
@@ -679,7 +699,7 @@ footer .r { margin-left: auto; }
 <div><span class="p">$ </span>trix ls --json           <span class="cm"># state, activity, branch, diff…</span></div>
       </div>
       <div class="crew" role="img" aria-label="The trix sidebar with a lead agent driving two workers">
-        <h4>AGENTS  3</h4>
+        <div class="agent-count" aria-hidden="true">AGENTS  3</div>
         <div class="ag sel">
           <div class="r1"><span class="n">1</span><span class="c-work" data-spin>⠹</span><span class="nm">lead</span><span class="t">4m02s</span></div>
           <div class="r2">Bash trix wait api auth -t 280</div>
@@ -836,6 +856,8 @@ footer .r { margin-left: auto; }
     </div>
   </section>
 
+  </main>
+
   <footer>
     <img src="favicon.svg" alt="">
     <span>trix · built in Rust with alacritty_terminal + ratatui · MIT licensed</span>
@@ -904,11 +926,20 @@ footer .r { margin-left: auto; }
     // GitHub's generated notes: "* Title by @user in https://github.com/…/pull/42".
     // Version bumps and test-only changes are left out.
     const NOISE = /^Version \d|\btests?\b|\bCI\b/i;
-    const summaries = JSON.parse($('release-summaries').textContent);
+    // Match the deploy script: ignore invalid maps and fall back per PR.
+    let summaries = {};
+    try {
+      const data = JSON.parse($('release-summaries')?.textContent || '{}');
+      if (data && typeof data === 'object' && !Array.isArray(data)) summaries = data;
+    } catch { /* GitHub titles remain available. */ }
     const changes = body => body.split(/^## New Contributors/m)[0].split('\n')
       .map(l => l.match(/^[*-] (?!@)(.+?)(?: by @[\w-]+)?(?: in (https:\/\/github\.com\/[\w.\/-]+\/pull\/(\d+)))?\s*$/))
       .filter(m => m && !NOISE.test(m[1]))
-      .map(m => ({ title: summaries[m[3]] || m[1], url: m[2], num: m[3] }));
+      .map(m => {
+        const summary = m[3] && summaries[m[3]];
+        const title = (typeof summary === 'string' && summary.trim()) || m[1];
+        return { title, url: m[2], num: m[3] };
+      });
     const shown = rels.map(r => ({ ...r, items: changes(r.body) })).filter(r => r.items.length).slice(0, 3);
     if (!shown.length) return;
     $('rels').innerHTML = shown.map(r => `
@@ -922,18 +953,21 @@ footer .r { margin-left: auto; }
 
   /* ---- states section ---- */
   const chips = [...document.querySelectorAll('.chip')];
-  function preview(chip) {
+  let selected = chips[0];
+  function select(chip) {
+    selected = chip;
     chips.forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
     stateM.dataset.state = chip.dataset.s;
   }
   chips.forEach(chip => {
-    chip.addEventListener('focus', () => preview(chip));
-    chip.addEventListener('click', () => preview(chip));
+    // Native buttons dispatch click for Enter, Space, touch and pointer activation.
+    chip.addEventListener('click', () => select(chip));
     chip.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse') preview(chip);
+      if (e.pointerType === 'mouse') stateM.dataset.state = chip.dataset.s;
     });
+    chip.addEventListener('pointerleave', () => { stateM.dataset.state = selected.dataset.s; });
   });
-  preview(chips[0]);
+  select(selected);
 
   /* ---- terminal demo ---- */
   const fresh = () => [
